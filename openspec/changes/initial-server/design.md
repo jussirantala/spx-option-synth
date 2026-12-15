@@ -46,10 +46,10 @@ With `v = VIX/100`, `d = t·365.25` (days), `B = blend_threshold_days` (default 
 - `vix-raw`: `σ = v`
 - `vix-dte-interpolation`: `σ = v·√(d/B)`
 - `vix-dte-blend` (default): `w = min(d/B, 1)`, `σ = v·(1 − w) + v·√(d/B)·w`
-- `fixed`: `σ = iv` from the request (required for this method; also used when no VIX file is loaded)
+- `fixed`: `σ = iv` from the request (required for this method; it is never chosen automatically: without a usable VIX bar, VIX-based requests fail with 422, and the caller must set `vol_method=fixed&iv=...` explicitly)
 
 Note option-bot hard-codes 30 in both the √ and the weight; we use `B` for both, default 30, so
-defaults reproduce option-bot exactly.
+defaults reproduce option-bot's blend formula exactly (the whole pipeline differs by the settlement time and the min_volatility floor).
 
 ### Skew (option-bot defaults, `enabled = true`)
 `m = K/S`. Put with `m < 1`: `f = 1 + β_put(d)·(1 − m)`. Call with `m > 1`: `f = 1 − β_call(d)·(m − 1)`.
