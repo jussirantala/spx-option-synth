@@ -1,3 +1,4 @@
+pub mod config;
 pub mod data;
 pub mod expiry;
 pub mod pricing;

@@ -1,0 +1,37 @@
+[model]
+# Minimum time to expiry in years.
+min_ttm_years = 0.0001
+# DTE blend and interpolation reference in days.
+blend_threshold_days = 30.0
+# vix-raw, vix-dte-interpolation, vix-dte-blend, or fixed.
+vol_method = "vix-dte-blend"
+# Apply moneyness skew unless overridden by the request.
+skew_enabled = true
+# Skew betas for puts in ascending DTE buckets.
+put_betas = [0.15, 0.3, 0.5, 0.7, 1.0]
+# Skew betas for calls in ascending DTE buckets.
+call_betas = [0.075, 0.15, 0.25, 0.35, 0.5]
+# Inclusive upper edges in days; the final bucket has no upper edge.
+bucket_edges = [1.0, 7.0, 30.0, 90.0]
+# Floor for implied volatility in decimal units.
+min_volatility = 0.01
+# Round OHLC prices to option ticks unless overridden.
+tick_round = true
+
+[data]
+# Maximum age of the last available VIX bar in milliseconds.
+vix_max_staleness = 86400000
+# Maximum number of calendar days to look back for yields.
+max_lookback_days = 7
+# Fallback continuously compounded risk-free rate, in decimal units.
+default_rate = 0.04
+# Fallback annual dividend yield, in decimal units.
+default_dividend_yield = 0.015
+# Base-bar duration in milliseconds; omit (default) to auto-detect it.
+# base_step = 60000
+
+[api]
+# Maximum output candles per request.
+max_candles = 100000
+# Strike increment in index points.
+strike_step = 5.0

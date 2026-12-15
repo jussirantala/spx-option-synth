@@ -1,6 +1,6 @@
 use chrono::{DateTime, NaiveDate, TimeZone};
 use chrono_tz::America::New_York;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -14,7 +14,7 @@ pub struct Bar {
 pub type Series = Vec<Bar>;
 pub type YieldTable = BTreeMap<NaiveDate, f64>;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct DataConfig {
     /// Maximum VIX age in milliseconds.
@@ -71,7 +71,7 @@ pub fn rth_session(ts_ms: i64) -> Option<Session> {
         close_ms: at(16, 0)?,
     })
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct Coverage {
     pub spx_first_ts: Option<i64>,
     pub spx_last_ts: Option<i64>,
