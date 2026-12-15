@@ -1,7 +1,7 @@
 ## 1. Scaffold
 
 - [ ] 1.1 `cargo init --lib` + `src/main.rs` binary `spx-option-synth`; edition 2024; `rust-toolchain.toml` (stable, rustfmt, clippy); `.gitignore` (target/, data/, *.local.toml); `.gitattributes` with `* text=auto eol=lf`
-- [ ] 1.2 LICENSE-MIT, LICENSE-APACHE (copyright Jussi Rantala), `Cargo.toml` `license = "MIT OR Apache-2.0"`, repository URL
+- [ ] 1.2 LICENSE.md = PolyForm Noncommercial 1.0.0 (required notice: Copyright Jussi Rantala), `Cargo.toml` `license = "PolyForm-Noncommercial-1.0.0"`, repository URL; no MIT/Apache files (owner decision 2026-12-15)
 - [ ] 1.3 `.githooks/pre-commit` (fmt --check, clippy --all-targets -D warnings, test) and CONTRIBUTING.md explaining `git config core.hooksPath .githooks`
 - [ ] 1.4 `.github/pull_request_template.md`, `.github/CODEOWNERS` (`* @jussirantala`)
 - [ ] 1.5 Commit: "scaffold"

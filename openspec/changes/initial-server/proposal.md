@@ -3,11 +3,13 @@
 Historical SPX option candles are expensive and hard to get, but many backtests only need a consistent,
 explainable *theoretical* price series. The ta-quant option-bot already prices SPX options with
 Black-Scholes-Merton and a VIX-based volatility model; this project turns that model into a small,
-open-source, self-hosted Rust server that anyone can run against their own SPX/VIX data.
+source-available, self-hosted Rust server that anyone can run for non-commercial purposes against their own SPX/VIX data.
 
 ## What Changes
 
-- New public repo `jussirantala/spx-option-synth` (MIT OR Apache-2.0), Rust (edition 2024), `axum` HTTP server.
+- New public repo `jussirantala/spx-option-synth` under the PolyForm Noncommercial License 1.0.0
+  (source-available, not OSI open source; commercial use needs a separate license from the author),
+  Rust (edition 2024), `axum` HTTP server.
 - **SPX only.** No other underlyings, now or as a hidden option.
 - Pricing core: European Black-Scholes-Merton with continuous dividend yield, ported from option-bot,
   plus greeks. Every model setting (volatility method, blend threshold, skew on/off, skew beta tables,
@@ -43,6 +45,11 @@ open-source, self-hosted Rust server that anyone can run against their own SPX/V
 - No change to ta-quant/option-bot.
 
 ## Open questions
+
+0. **Commercial-license contact.** Recommended: the README says commercial use needs a separate license and
+   points to the author's GitHub profile (no email published). Contributions require contributor terms
+   granting the author the right to relicense them (including commercially), stated in CONTRIBUTING.md and
+   the PR template checklist.
 
 1. **Parquet input?** Recommended: no in v1, CSV only (keeps dependencies small); add later if asked.
 2. **Candle alignment for intraday intervals.** Recommended: align to the 09:30 ET session open

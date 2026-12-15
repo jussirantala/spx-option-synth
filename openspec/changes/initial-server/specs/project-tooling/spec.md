@@ -22,7 +22,11 @@ The repo SHALL ship a pre-commit hook in .githooks/ that runs cargo fmt --check,
 - **THEN** the commit is rejected
 
 ### Requirement: Contribution files
-The repo SHALL have a pull request template, CODEOWNERS with "* @jussirantala", CONTRIBUTING.md, LICENSE-MIT and LICENSE-APACHE, and a README with a disclaimer that prices are theoretical.
+The repo SHALL have a pull request template, CODEOWNERS with "* @jussirantala", CONTRIBUTING.md with contributor terms (each contributor licenses their contribution to the author under terms that allow relicensing, including commercially), a LICENSE.md with the unmodified PolyForm Noncommercial License 1.0.0 text and the required notice "Copyright Jussi Rantala", Cargo.toml license = "PolyForm-Noncommercial-1.0.0", and a README with a disclaimer that prices are theoretical, a statement that the project is source-available for non-commercial use (not open source), and how to ask for a commercial license.
+
+#### Scenario: License identification
+- **WHEN** someone reads README.md, Cargo.toml or a release archive
+- **THEN** each names the PolyForm Noncommercial License 1.0.0 and no file calls the project open source or MIT/Apache licensed
 
 #### Scenario: New PR
 - **WHEN** someone opens a pull request
@@ -72,7 +76,7 @@ The released binary SHALL be fully configurable at runtime: every model, data an
 - **THEN** the server starts with the same settings as with no config file
 
 ### Requirement: GitHub Releases
-The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*, fails if the tag does not equal the Cargo.toml version, builds release binaries for x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin and x86_64-pc-windows-msvc, packages each with README, licenses and config.example.toml (tar.gz, zip on Windows), and publishes them with SHA-256 checksums to a GitHub Release with generated notes.
+The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*, fails if the tag does not equal the Cargo.toml version, builds release binaries for x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin and x86_64-pc-windows-msvc, packages each with README, LICENSE.md and config.example.toml (tar.gz, zip on Windows), and publishes them with SHA-256 checksums to a GitHub Release with generated notes.
 
 #### Scenario: Tag push
 - **WHEN** tag v0.1.0 is pushed and Cargo.toml has version 0.1.0
