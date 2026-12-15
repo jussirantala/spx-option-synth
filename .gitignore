@@ -9,6 +9,7 @@ docs/book/
 *.csv
 *.parquet
 !tests/fixtures/**/*.csv
+!tests/fixtures/**/*.parquet
 
 # Secrets
 .env

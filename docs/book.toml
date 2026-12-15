@@ -1,0 +1,7 @@
+[book]
+title = "spx-option-synth"
+src = "src"
+
+[output.html]
+site-url = "/spx-option-synth/"
+git-repository-url = "https://github.com/jussirantala/spx-option-synth"
