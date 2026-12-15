@@ -30,8 +30,8 @@
 - [x] 4.1 Types: `CandleRequest`, `Candle`, `CandleResponse`, `ApiError` (codes from specs)
 - [x] 4.2 Base-bar pricing (4 points, max/min) and session-aligned aggregation; interval parser
 - [x] 4.3 axum router builder taking shared state; `/v1/candles` (JSON + CSV), `/v1/data`, `/healthz`, `/openapi.json`, `/docs` (utoipa)
-- [ ] 4.4 `config` (TOML, every key optional), `config.example.toml` documenting all keys and defaults; CLI (`--data-dir`, `--config`, `--bind`); tracing logs
-- [ ] 4.4a CLI flags also from env (`SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`, `SPX_SYNTH_BIND`, `SPX_SYNTH_LOG`; clap `env` feature), `print-config` subcommand printing the full default config as TOML; tests for the round trip and env handling
+- [x] 4.4 `config` (TOML, every key optional), `config.example.toml` documenting all keys and defaults; CLI (`--data-dir`, `--config`, `--bind`); tracing logs
+- [x] 4.4a CLI flags also from env (`SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`, `SPX_SYNTH_BIND`, `SPX_SYNTH_LOG`; clap `env` feature), `print-config` subcommand printing the full default config as TOML; tests for the round trip and env handling
 - [ ] 4.5 Integration tests (`tests/api.rs`, in-process via `tower::ServiceExt::oneshot`) for every scenario in `specs/candle-api`, plus a proptest on the OHLC invariant and the 1m→5m aggregation consistency
 - [ ] 4.6 Commit: "candles api"
 

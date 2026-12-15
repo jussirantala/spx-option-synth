@@ -90,8 +90,9 @@ else nearest 0.10 (applied to every OHLC value after aggregation).
 
 ### Configuration
 `config.toml` (path via `--config`, default `./config.toml`, optional — built-in defaults otherwise),
-`--data-dir` (required), `--bind` (default `127.0.0.1:8080`). Env override `SPX_SYNTH_` prefix is
-not needed in v1. `config.example.toml` in the repo documents every key with its default.
+`--data-dir` (required), `--bind` (default `127.0.0.1:8080`). CLI settings also use `SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`, `SPX_SYNTH_BIND`, and `SPX_SYNTH_LOG`
+(CLI wins); `--log` defaults to `info`. `print-config` prints the default TOML.
+`config.example.toml` documents every key with its default.
 
 ### Errors
 JSON `{"error": {"code": "<snake_case>", "message": "<human text>"}}` with HTTP 400 for invalid
