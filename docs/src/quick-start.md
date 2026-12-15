@@ -1,0 +1,77 @@
+# Quick start
+
+## 1. Build
+
+Requires a stable Rust toolchain (the repo uses edition 2024).
+
+```sh
+cargo build --release
+```
+
+The binary is `target/release/spx-option-synth`.
+
+## 2. Prepare a data directory
+
+The repo ships **no market data**. Create a directory (for example `./data`) with your own CSV
+files. Only `spx.csv` is required; see [Data format](./data-format.md) for the exact columns.
+
+```
+data/
+  spx.csv        # required
+  vix.csv        # optional (needed for VIX-based volatility methods)
+  treasury.csv   # optional (interest-rate source)
+  dividends.csv  # optional (dividend yield source)
+```
+
+A minimal `spx.csv` looks like this (header required; timestamps are bar start in UTC
+milliseconds; these example rows are made up):
+
+```csv
+timestamp,open,high,low,close
+1709645400000,4945.5,4948.2,4944.9,4947.8
+1709645460000,4947.8,4950.1,4947.0,4949.6
+1709645520000,4949.6,4951.4,4948.8,4950.9
+```
+
+Free places to get such data are listed in [Free data sources](./data-sources.md).
+
+## 3. (Optional) configuration
+
+Copy `config.example.toml` from the repo to `./config.toml` and edit it if you want to change any
+model default. Every key is optional; without a config file the built-in defaults are used. See
+[Configuration](./configuration.md) for every key.
+
+## 4. Run
+
+```sh
+./target/release/spx-option-synth --data-dir ./data
+```
+
+CLI flags:
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--data-dir` | (required) | Directory containing the CSV files |
+| `--config` | `./config.toml` | Optional TOML config file |
+| `--bind` | `127.0.0.1:8080` | Address to listen on |
+
+The server loads all data into memory at startup and refuses to start with a clear message if
+`spx.csv` is missing or any file fails validation.
+
+## 5. Request candles
+
+```sh
+curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=call&start=1709645400000&end=1709649000000&interval=5m"
+```
+
+That returns theoretical 5-minute call candles for the 09:30–10:00 ET session of the first day in
+the example data above (the timestamps in the example rows are made up). Other endpoints:
+
+```sh
+curl "http://127.0.0.1:8080/v1/data"    # what data is loaded, and its coverage
+curl "http://127.0.0.1:8080/healthz"    # liveness probe
+```
+
+Open <http://127.0.0.1:8080/docs> for Swagger UI, or `/openapi.json` for the OpenAPI spec.
+
+Remember: the prices in the response are **theoretical**, not market data.
