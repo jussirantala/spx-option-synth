@@ -7,6 +7,7 @@ Contributions are welcome under the same dual license (MIT OR Apache-2.0) as the
 Source repository: <https://github.com/jussirantala/spx-option-synth>.
 
 ```sh
+git config core.hooksPath .githooks
 cargo build --release
 cargo test
 cargo clippy --all-targets
@@ -43,8 +44,8 @@ and preview with `mdbook serve docs`. The generated `docs/book/` output is not c
 
 ## Data
 
-Do not commit market data to the repository — the repo ships none. The data directory used during
-development is git-ignored.
+Do not commit market data to the repository — the repo ships none. The repo's .gitignore ignores
+data/ and CSV files outside tests/fixtures; keep your data outside the checkout anyway.
 
 ## License
 

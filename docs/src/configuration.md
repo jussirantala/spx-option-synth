@@ -22,6 +22,7 @@ There is no environment-variable override layer in v1.
 | `data.base_step` | auto-detected | — | Base step in ms. Auto-detected as the most common in-session gap between SPX bars; set this only to override detection. |
 | `data.vix_max_staleness` | 1 day | — | How far back the server looks for a VIX bar when none shares the SPX bar's start timestamp. |
 | `data.max_lookback_days` | 7 | — | How far back the server looks for a rate/dividend row when the UTC date has none. |
+| Default volatility method | `vix-dte-blend` | `vol_method` | Method used when the request omits `vol_method`; consult `config.example.toml` for the TOML key. |
 | default rate `r` | 0.04 | `rate` | Continuous rate used when no Treasury row is found within the lookback (option-bot default). |
 | default dividend yield `q` | 0.015 | `div_yield` | Continuous dividend yield used when no dividend row is found within the lookback (option-bot default). |
 | `min_ttm_years` | 0.0001 | — | Floor for time to maturity, in years (option-bot value). |
@@ -38,7 +39,8 @@ There is no environment-variable override layer in v1.
 ## Example `config.toml` (every key optional)
 
 The exact TOML structure is defined by `config.example.toml` in the repo; the following shows the
-shape and every default (values are the defaults, so this file would change nothing):
+shape of the settings below. Values shown are defaults; the default volatility method is listed
+in the table above, and its TOML key must be checked against `config.example.toml` when available:
 
 ```toml
 [data]

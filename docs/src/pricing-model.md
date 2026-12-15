@@ -1,6 +1,6 @@
 # Pricing model
 
-This page documents every formula the server uses. The model is a port of the ta-quant option-bot
+This page documents the pricing, volatility and candle rules. The model is a port of the ta-quant option-bot
 theoretical pricing model; where this project deliberately differs from option-bot, that is stated
 explicitly (see also [Limitations](./limitations.md)).
 
@@ -41,8 +41,10 @@ Computed per candle at its close point:
 - `vega` — vega **per one volatility point** (the per-1.00-volatility vega divided by 100);
 - `iv` — the volatility actually used for that candle (after the volatility method, skew and floor).
 
-Each greek matches a central finite difference of the price within 1e-4 relative. Greeks are
-returned only when the request sets `greeks=true`.
+Greeks are BSM sensitivities of the unrounded price at the close, holding the resolved inputs
+fixed except for the variable being differentiated. The pricing tests compare them with central
+finite differences within 1e-4 relative; this is not a guarantee for rounded output or for
+rerunning the whole model with a changed spot. Greeks are returned only with `greeks=true`.
 
 ## Time to maturity, settlement times
 
@@ -50,20 +52,22 @@ returned only when the request sets `greeks=true`.
 t = max( (expiry_ms - ts_ms) / (365.25 * 86_400_000), min_ttm_years )
 ```
 
-- `ts_ms` is the bar timestamp (UTC ms).
+- `ts_ms` is the price point timestamp (UTC ms).
 - `expiry_ms` is the expiration date at the **settlement time** in America/New_York:
   - `pm` (default): 16:00 ET on the expiration date;
   - `am`: 09:30 ET on the expiration date (only valid for third-Friday monthly expirations; other
     dates are rejected with HTTP 400).
-  - Daylight saving is handled with a real timezone database, so settlement is 20:00 UTC on a
-    March date (EDT) but 21:00 UTC on a November date (EST); e.g. 2024-03-15 PM settles at
+  - Daylight saving is handled with a real timezone database. PM settlement is 20:00 UTC during
+    EDT and 21:00 UTC during EST; e.g. 2024-03-15 PM settles at
     `2024-03-15T20:00:00Z`, and 2024-01-19 AM at `2024-01-19T14:30:00Z`.
 - `min_ttm_years` defaults to `0.0001` (the option-bot value) and floors `t`; a timestamp at or
   after the settlement instant therefore yields exactly the floor.
-- A year is 365.25 days everywhere in this model.
+- Time to maturity uses 365.25-day years; theta uses the separate `÷365` reporting convention.
 
 **Difference from option-bot:** option-bot uses 23:59:59 local time on the expiration date; this
-server uses the real settlement time (16:00 or 09:30 ET) instead.
+server uses 16:00 ET PM or 09:30 ET AM settlement instead and applies a configurable
+`min_volatility` floor (default 0.01). These are model conventions, not a contract-specific
+holiday or early-close calendar.
 
 ## Volatility methods
 
@@ -92,9 +96,10 @@ Worked examples (from the spec's tests, `B = 30`):
 - VIX 20, 60 days, `vix-dte-blend`: `w = min(2, 1) = 1`, so `sigma = 0.2*sqrt(2)`.
 - `fixed` with `iv=0.25`: `sigma = 0.25` regardless of VIX.
 
-`fixed` is also used automatically when no VIX file is loaded. Option-bot hard-codes 30 in both the
-square-root and the weight; this server uses the configurable `B` in both places, so the defaults
-reproduce option-bot exactly.
+For covered SPX bars, VIX-based requests fail with HTTP 422 when no usable VIX bar is available.
+To price without VIX, explicitly set `vol_method=fixed&iv=0.25`; fixed mode is never automatic.
+Option-bot hard-codes 30 in both the square-root and weight. With `B=30`, this server reproduces
+option-bot’s blend formula exactly, not the full pricing pipeline.
 
 ## Moneyness skew
 
@@ -110,9 +115,9 @@ otherwise:    f = 1
 
 ```
 d <= 1   -> dte0 bucket
-d <= 7   -> dte7 bucket
-d <= 30  -> dte30 bucket
-d <= 90  -> dte90 bucket
+1 < d <= 7   -> dte7 bucket
+7 < d <= 30  -> dte30 bucket
+30 < d <= 90 -> dte90 bucket
 d > 90   -> dte91plus bucket
 ```
 
@@ -121,9 +126,9 @@ Default beta tables (option-bot values):
 | Bucket | `beta_put` | `beta_call` |
 | --- | --- | --- |
 | dte0 (≤ 1 d) | 0.15 | 0.075 |
-| dte7 (≤ 7 d) | 0.3 | 0.15 |
-| dte30 (≤ 30 d) | 0.5 | 0.25 |
-| dte90 (≤ 90 d) | 0.7 | 0.35 |
+| dte7 (1 < d ≤ 7) | 0.3 | 0.15 |
+| dte30 (7 < d ≤ 30) | 0.5 | 0.25 |
+| dte90 (30 < d ≤ 90) | 0.7 | 0.35 |
 | dte91plus (> 90 d) | 1.0 | 0.5 |
 
 The bucket edges (1, 7, 30, 90) are configurable. The adjusted volatility is:
@@ -132,7 +137,7 @@ The bucket edges (1, 7, 30, 90) are configurable. The adjusted volatility is:
 sigma_adj = max( sigma * f, min_volatility )
 ```
 
-with `min_volatility` default `0.01`. The floor exists because a deep OTM call can drive
+with `min_volatility` default `0.01`, a deliberate difference from option-bot. The floor exists because a deep OTM call can drive
 `1 - beta_call*(m - 1)` to zero or below; without the floor the model would produce nonsense.
 Example: a put with `K/S = 0.9` and 15 days to expiry gets `f = 1 + 0.5*0.1 = 1.05` (dte30 bucket).
 ATM/ITM options (`m >= 1` for puts, `m <= 1` for calls) get `f = 1`. Skew can be disabled in
@@ -163,8 +168,14 @@ the whole bar (as option-bot does; see the look-ahead note in [Limitations](./li
 
 ## Candle construction from four price points
 
-For each SPX base bar `[t0, t1)` (where `t1 = t0 + base step`) with `tm` the bar midpoint, and
-with the volatility, rate and dividend fixed once per base bar:
+For each SPX base bar `[t0, t1)` (where `t1 = t0 + base step`), let `tm` be the bar midpoint.
+Volatility, rate and dividend are fixed once per base bar.
+
+At each SPX base bar’s start `t0`, select the VIX bar by its start timestamp and use its close,
+compute DTE at `t0`, and compute skew from `K / S_open`. Hold the resulting adjusted IV for all
+four price points and the close greeks; each price point still uses its own spot and time to
+settlement. Aggregated candle greeks and IV come from the last included base bar at its close,
+using that bar’s held IV.
 
 ```
 O    = price(S_open,  t0)     # option price at the bar's open, at bar start
@@ -188,7 +199,7 @@ Base bars are grouped into output buckets:
   (`Nm` or `Nh`); the last bucket of a session is cut at the session end (16:00 ET). Example: on
   1-minute data with `interval=1h`, buckets start at 09:30, 10:30, … 15:30 ET and the last covers
   15:30–16:00.
-- `1d` is one bucket per session.
+- `1d` is one bucket per session and is not checked for base-step divisibility.
 - output OHLC: open of the first base bar, max of the highs, min of the lows, close of the last
   base bar; the candle's `t` is the bucket **start** in UTC ms.
 - only base bars with `t0 >= start`, `t0 < end` and `t0 < expiry (settlement instant)` are used;

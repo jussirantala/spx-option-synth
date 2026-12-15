@@ -20,7 +20,8 @@ timestamp,open,high,low,close
 - `spx.csv` is required. If it is missing, startup fails with an error naming `spx.csv`.
 - `vix.csv` is optional. It is needed for the VIX-based volatility methods
   (`vix-raw`, `vix-dte-interpolation`, `vix-dte-blend`). Without it those methods report that VIX
-  is unavailable (HTTP 422), unless the request supplies a fixed `iv`.
+  is unavailable (HTTP 422) for covered SPX bars. To price without VIX, explicitly set
+  `vol_method=fixed&iv=0.25`.
 - Rows are sorted on load, so the file need not be sorted, but timestamps must be unique.
 - Timestamps are bar starts: a bar with `timestamp = T` covers `[T, T + base step)`.
 
@@ -28,9 +29,9 @@ Example `spx.csv` rows (**made up**; 1-minute bars, UTC ms; the values are not r
 
 ```csv
 timestamp,open,high,low,close
-1709645400000,4945.5,4948.2,4944.9,4947.8
-1709645460000,4947.8,4950.1,4947.0,4949.6
-1709645520000,4949.6,4951.4,4948.8,4950.9
+1709649000000,4945.5,4948.2,4944.9,4947.8
+1709649060000,4947.8,4950.1,4947.0,4949.6
+1709649120000,4949.6,4951.4,4948.8,4950.9
 ```
 
 Example `vix.csv` rows (**made up**; the same timestamp convention works for daily bars — a daily
@@ -55,8 +56,9 @@ is detected automatically as the most common gap between consecutive bars of the
 1-minute data yields a 1-minute base step, 5-minute data a 5-minute base step). It can be overridden
 with `data.base_step` in the config file (see [Configuration](./configuration.md)).
 
-Output candle intervals must be a multiple of the base step (for example, with a 5-minute base
-step, `interval=3m` is rejected with HTTP 400).
+`Nm` and `Nh` output candle intervals must be a multiple of the base step (for example, with a 5-minute base
+step, `interval=3m` is rejected with HTTP 400). `1d` is one bucket per session and is not
+checked for base-step divisibility; it still requires intraday SPX bars.
 
 ### Validation errors
 
@@ -125,5 +127,6 @@ default 7 days, then the config default `q` of 0.015).
 
 If `vix.csv`, `treasury.csv` or `dividends.csv` are absent, startup still succeeds: rates and
 dividends use the config defaults, and VIX-based volatility methods report that VIX is unavailable
-(HTTP 422) unless the request passes a fixed `iv`. `GET /v1/data` tells you which files were
+(HTTP 422) for covered SPX bars. To price without VIX, explicitly set
+`vol_method=fixed&iv=0.25`. `GET /v1/data` tells you which files were
 loaded.

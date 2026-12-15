@@ -1,105 +1,80 @@
-# Free data sources
+# Data sources
 
-The repository redistributes **no market data**. Everything below is a place you can download data
-yourself and convert into the CSV formats from [Data format](./data-format.md). Each section
-summarises the terms of use **as read on the date of writing**; the terms change, so always check
-the source's own terms page yourself before relying on the data.
+The repo ships **no market data**. Download your own inputs only after checking the applicable
+terms yourself. No-cost access is not a license to reproduce, redistribute, or use data for
+software development. Use synthetic fixtures to develop and test this server.
 
-> **Heads-up on SPX intraday data.** There is **no free intraday SPX data**. Free daily SPX index
-> closes exist (FRED series `SP500`), but the server prices *candles*, so for anything below daily
-> resolution you must bring your own intraday data — from your broker (for example
-> Interactive Brokers' API/data subscriptions) or a paid vendor. Daily SPX closes are only enough
-> for `1d`-interval output and give a 1-day base step.
+## Intraday SPX input
+
+No free intraday SPX source is available for this workflow. This is a practical sourcing constraint,
+not proof that no free offer could ever exist. FRED’s `SP500` is a daily closing index value, not a
+supported `spx.csv` input. Bring licensed intraday SPX index OHLC; `interval=1d` aggregates those
+intraday bars into one candle per session. Daily closes cannot determine an in-session base step,
+and a daily input bar cannot fit inside the 09:30–16:00 ET session.
+
+Ask your broker or a paid vendor for intraday SPX index OHLC and check the applicable account,
+model-use and redistribution terms. Convert licensed inputs to `timestamp,open,high,low,close`
+with UTC-millisecond bar starts; see [Data format](./data-format.md).
 
 ## Cboe VIX historical data (daily)
 
-- **Where:** Cboe's "VIX Historical Data" page,
-  <https://www.cboe.com/tradable_products/vix/vix_historical_data/>, links a daily-updated CSV of
-  the VIX index from 1990 to the present (direct link:
-  <https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv>).
-- **What you get:** a CSV with header `DATE,OPEN,HIGH,LOW,CLOSE` and one row per day (dates in
-  `MM/DD/YYYY`). This was verified by downloading the file.
-- **Conversion to `vix.csv`:** rename/reformat the header to
-  `timestamp,open,high,low,close`, convert `DATE` (`MM/DD/YYYY`) to the **bar-start timestamp in
-  UTC milliseconds** (for a daily bar, use midnight UTC of that date — or any convention you keep
-  consistent; the server only needs the most recent VIX close within `vix_max_staleness`), and keep
-  the four prices in index points. The server uses the VIX bar's **close** (see
-  [Pricing model](./pricing-model.md)).
-- **Terms (read on 2025-12-15, from <https://www.cboe.com/terms/> and
-  <https://www.cboe.com/global-disclaimers/>):** the Cboe website terms ("Terms and Conditions for
-  Use of Cboe Websites", last updated November 16, 2022) allow you to "view, print and download one
-  copy of the Materials for your personal non-commercial use", keeping all copyright, trademark and
-  other notices. Otherwise you may not copy, reproduce, alter, store, publish, sublicense,
-  distribute, or create a derivative work "(for example, a financial product, service or index)"
-  from the Materials without Cboe's prior written consent, except fair use. The terms also state
-  that Cboe "does not guarantee the accuracy, completeness, or timeliness of the information
-  provided" and that content is provided "AS IS". The global disclaimers note that the VIX Index is
-  calculated and administered by Cboe Global Indices, LLC, that "S&P 500" and "SPX" are trademarks
-  of S&P, and that the VIX historical data "is compiled for the convenience of site visitors and is
-  furnished without responsibility for accuracy". Note the derivative-work restriction: running the
-  data through a model that produces a derived price series is arguably a derivative work, so if you
-  plan a commercial use, get Cboe's permission.
+- **Where:** [VIX Historical Data](https://www.cboe.com/tradable-products/vix/vix-historical-data),
+  with a [direct CSV](https://cdn-api.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv).
+  Its header is `DATE,OPEN,HIGH,LOW,CLOSE`, dates are `MM/DD/YYYY`, and observations begin in 1990.
+- **Conversion:** emit `timestamp,open,high,low,close`, keeping prices in index points. Use UTC
+  milliseconds, not seconds. For a retrospective midnight-UTC convention,
+  `2024-03-05T00:00:00Z` is `1709596800000`; this exposes the same day’s close before it is known.
+  For point-in-time work, use inputs aligned to when their values were actually available, and
+  check the staleness window. VIX is not RTH-filtered; the server selects by bar start and uses
+  the selected bar’s close.
+- **Terms:** [Cboe website terms](https://www.cboe.com/terms/) grant a limited right to view,
+  print, or download one copy for personal, non-commercial use in connection with Cboe offerings,
+  with notices intact. Do not assume that converting the file, using it in a model, publishing
+  derived output, or redistributing it is permitted. Check the applicable terms and obtain written
+  permission where required, even for non-commercial use. Cboe provides the materials as is and
+  does not intend them for trading. Accuracy disclaimers appear in the
+  [global disclaimers](https://www.cboe.com/global-disclaimers/); the history page describes the
+  data as compiled for the convenience of site visitors.
 
 ## FRED (St. Louis Fed)
 
-- **Where:** <https://fred.stlouisfed.org/>. Relevant series:
-  - `SP500` — S&P 500 daily index **close** (source: S&P Dow Jones Indices LLC). Daily only, close
-    only — enough for a 1-day base step, not for intraday candles.
-  - `VIXCLS` — CBOE VIX daily close (source: CBOE). Alternative to the Cboe page above.
-  - `DGS1MO` — 1-month Treasury constant maturity yield, percent (source: Federal Reserve H.15).
-  - `DGS3MO` — 3-month Treasury constant maturity yield, percent (source: Federal Reserve H.15).
-- **Conversion:**
-  - `SP500` → `spx.csv`: FRED gives only the daily close, so every row becomes a daily bar whose
-    open, high and low all equal the close (the OHLC invariant then holds trivially). Convert the
-    date to a UTC-ms bar-start timestamp. Label the result honestly: a flat bar is not intraday
-    price action.
-  - `VIXCLS` → `vix.csv`: same flat-bar treatment from the daily close.
-  - `DGS1MO` / `DGS3MO` → `treasury.csv`: two columns, `date,yield_percent`, copying the date and
-    the percent value as-is. Use one series, not both.
-- **Terms (read on 2025-12-15, from <https://fred.stlouisfed.org/legal/>):** FRED data is free for
-  **non-commercial, educational and personal use**; you should cite FRED and keep any copyright
-  notices. Prohibited uses include claiming all of FRED's data as your own unique product,
-  redistributing third parties' proprietary content commercially without written permission from
-  the data provider, disruptive scraping, and (per the current full terms) using FRED content "in
-  connection with the development or training of any software program or system or machine
-  learning, including … large language models". Some series carry copyright notices; FRED labels
-  them in three categories — *Copyrighted: Pre-approval required*, *Copyrighted: Citation
-  required*, and *Public Domain: Citation requested*. As read from the series pages: `SP500` is
-  "Copyrighted: Citation required" (© 2016 S&P Dow Jones Indices LLC), `VIXCLS` is "Copyrighted:
-  Citation required" (© 2016 CBOE), and `DGS1MO`/`DGS3MO` are "Public Domain: Citation requested".
-  For personal backtesting this is fine; cite the series; if you commercialise, check the labels
-  and, where required, contact the underlying rights holder (FRED cannot grant permission for you).
+Relevant series and their series-page labels, as checked by the independent documentation review:
+
+| Series | Contents | Rights label |
+| --- | --- | --- |
+| [SP500](https://fred.stlouisfed.org/series/SP500) | Daily S&P 500 close; not supported SPX candle input | Copyrighted: Pre-Approval Required |
+| [VIXCLS](https://fred.stlouisfed.org/series/VIXCLS) | Daily VIX close | Copyrighted: Citation Required |
+| [DGS1MO](https://fred.stlouisfed.org/series/DGS1MO) | 1-month Treasury yield, percent | Public Domain: Citation Requested |
+| [DGS3MO](https://fred.stlouisfed.org/series/DGS3MO) | 3-month Treasury yield, percent | Public Domain: Citation Requested |
+
+Select Download → CSV. Read `observation_date` and the selected series column. Skip missing
+observations (the SP500 export included a blank on January 15, 2024); never replace them with zero.
+For `DGS1MO` or `DGS3MO`, keep the date and percent value as-is under `date,yield_percent` and use
+one series. For `VIXCLS`, a flat OHLC bar can represent the daily close in `vix.csv`; use the
+availability and timestamp caveats above. Do not convert `SP500` into flat SPX bars.
+
+**Terms:** Review the [full FRED terms](https://fred.stlouisfed.org/legal/) and linked series notes
+for your intended use. The terms restrict use in connection with software development or training,
+not just AI training. For third-party data, contact the rights holder before any use beyond personal
+use; FRED cannot grant that permission. S&P’s `SP500` notes separately require prior written
+permission for reproduction (`index_services@spdji.com`). Cite the original source and FRED as
+applicable. No-cost access does not establish permission for personal backtesting, reproduction,
+redistribution or software development. Use synthetic fixtures to develop and test this server.
 
 ## US Treasury daily yield curve
 
-- **Where:** the Treasury's Daily Treasury Rates page,
-  <https://home.treasury.gov/resource-center/data-chart-center/interest-rates/>, which offers CSV
-  and XML downloads of the par yield curve (columns `Date`, `1 Mo`, `2 Mo`, `3 Mo`, … `30 Yr`, in
-  percent). A direct CSV endpoint was verified to work, e.g.
-  `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_yield_curve&field_tdr_date_value=2024&page&_format=csv`.
-  The FRED series `DGS1MO`/`DGS3MO` above carry the same underlying data.
-- **Conversion to `treasury.csv`:** keep only the date and one tenor column (`1 Mo` or `3 Mo`),
-  rename the header to `date,yield_percent`, and keep the percent values as-is.
-- **Terms:** the Treasury's website carries no standalone terms-of-use page that could be located
-  (the older `home.treasury.gov/about/website-policies` URL returned 404 at the time of writing;
-  only the site home page and the rates pages could be fetched). Works of the US government are
-  generally not subject to copyright in the United States, but **check the Treasury site's own
-  notices yourself** before relying on this.
+- **Where:** [Daily Treasury Par Yield Curve Rates](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2024).
+  Columns include `Date`, `1 Mo`, `2 Mo`, `3 Mo`, … `30 Yr` in percent.
+  [Direct CSV for 2024](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2024/all?type=daily_treasury_yield_curve&field_tdr_date_value=2024&page&_format=csv).
+- **Conversion:** Parse `Date` as `MM/DD/YYYY`, emit `YYYY-MM-DD`, keep one tenor and skip unavailable
+  values. Emit `date,yield_percent`; do not divide by 100. The server does that in `ln(1+y/100)`.
+- **Terms:** The live [Privacy Policy](https://home.treasury.gov/subfooter/privacy-policy) is not a
+  data redistribution license. Works of the U.S. government are generally not subject to copyright
+  in the United States, but check source-specific notices and the Treasury site’s own notices
+  yourself before relying on this. Do not infer permission from a privacy policy.
 
-## Bring your own: intraday SPX
+## Check the terms yourself; this repo ships no market data
 
-Free intraday SPX data does not exist. Options:
-
-- **Broker:** Interactive Brokers (IBKR) provides historical SPX option and index trade data
-  through its API and Client Portal for eligible accounts; export it to
-  `timestamp,open,high,low,close` with UTC-ms bar starts. Check IBKR's own data-redistribution
-  terms for your account type.
-- **Paid vendors:** any vendor selling SPX index intraday OHLC (minute bars are ideal). Convert to
-  the format above; the server RTH-filters the result automatically.
-
-## Check the terms yourself; this project redistributes no data
-
-`spx-option-synth` never bundles or ships any of the data above — you download it from the sources
-and place it in your own data directory. The summaries here were paraphrased from the pages linked
-above at the time of writing and may be out of date: **read each source's terms page yourself**,
-especially before any commercial use.
+These summaries reflect the pages checked by the independent documentation review and may become
+outdated. Read each source’s terms and series notes yourself for your intended use, including
+non-commercial use. This project redistributes none of the data above.

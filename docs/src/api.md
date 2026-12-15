@@ -1,6 +1,6 @@
 # API reference
 
-All endpoints are plain HTTP GET, no authentication. Error responses are always JSON:
+The server exposes these GET endpoints without authentication. API error responses use JSON:
 
 ```json
 {"error": {"code": "invalid_strike", "message": "strike must be a positive multiple of 5"}}
@@ -30,14 +30,14 @@ Synthetic option OHLC candles for one strike/expiration/right over a time span.
 | `tick_round` | no | `true` | `false` disables tick rounding |
 | `format` | no | `json` | `json` or `csv` |
 
-Only base bars with `start >= start`, `start < end` and `start < the settlement instant` are
+Only base bars with `t0 >= start`, `t0 < end` and `t0 < the settlement instant` are
 used; a span with no matching data returns HTTP 200 with an empty `candles` list.
 
 ### Successful response (JSON, 200)
 
 `meta` echoes the inputs and the model settings used; each candle has `t` (bucket start, UTC ms)
 and OHLC. With `greeks=true` each candle also carries `delta`, `gamma`, `theta`, `vega` and `iv`.
-(The values below are made up for illustration.)
+(The values below are made up for illustration from a separate dataset, not the quick-start fixture.)
 
 ```json
 {
@@ -45,8 +45,8 @@ and OHLC. With `greeks=true` each candle also carries `delta`, `gamma`, `theta`,
     "strike": 4500,
     "expiration": "2024-03-15",
     "right": "call",
-    "start": 1709645400000,
-    "end": 1709649000000,
+    "start": 1709649000000,
+    "end": 1709650800000,
     "interval": "5m",
     "settlement": "pm",
     "vol_method": "vix-dte-blend",
@@ -54,8 +54,8 @@ and OHLC. With `greeks=true` each candle also carries `delta`, `gamma`, `theta`,
     "tick_round": true
   },
   "candles": [
-    {"t": 1709645400000, "o": 612.4, "h": 618.9, "l": 610.2, "c": 615.7},
-    {"t": 1709645700000, "o": 615.7, "h": 620.1, "l": 614.8, "c": 619.3}
+    {"t": 1709649000000, "o": 612.4, "h": 618.9, "l": 610.2, "c": 615.7},
+    {"t": 1709649300000, "o": 615.7, "h": 620.1, "l": 614.8, "c": 619.3}
   ]
 }
 ```
@@ -67,8 +67,8 @@ and OHLC. With `greeks=true` each candle also carries `delta`, `gamma`, `theta`,
 
 ```csv
 t,o,h,l,c
-1709645400000,612.40,618.90,610.20,615.70
-1709645700000,615.70,620.10,614.80,619.30
+1709649000000,612.40,618.90,610.20,615.70
+1709649300000,615.70,620.10,614.80,619.30
 ```
 
 ### Errors
@@ -79,25 +79,25 @@ t,o,h,l,c
 | 400 | `invalid_expiration` | `expiration` not parseable as `YYYY-MM-DD` |
 | 400 | `invalid_right` | `right` neither `call` nor `put` |
 | 400 | `invalid_time_range` | `start >= end` |
-| 400 | `invalid_interval` | `interval` not of the form `Nm`, `Nh` or `1d`, or not a multiple of the base step |
+| 400 | `invalid_interval` | `interval` not of the form `Nm`, `Nh` or `1d`, or an `Nm`/`Nh` interval not a multiple of the base step |
 | 400 | `invalid_settlement` | unknown `settlement`, or `am` on a date that is not the third Friday of its month |
 | 400 | `too_many_candles` | the request would produce more than `max_candles` (default 100000) candles |
 | 422 | `missing_iv` | `vol_method=fixed` without `iv` |
 | 422 | `vix_unavailable` | a VIX-based method is requested but no VIX bar exists within `vix_max_staleness` before a bar (the message names the timestamp); also when no VIX file is loaded at all |
 | 404 | `not_found` | unknown route |
-| 500 | `internal_error` | anything else |
+| 500 | `internal_error` | Unexpected server failure |
 
 ### curl examples
 
 ```sh
-# 5-minute calls, one session
-curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=call&start=1709645400000&end=1709649000000&interval=5m"
+# 5-minute calls, 09:30–10:00 ET
+curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=call&start=1709649000000&end=1709650800000&interval=5m&vol_method=fixed&iv=0.25"
 
-# daily puts with greeks, CSV output
-curl "http://127.0.0.1:8080/v1/candles?strike=4400&expiration=2024-03-15&right=put&start=1709208000000&end=1710417600000&interval=1d&greeks=true&format=csv"
+# daily puts with greeks, CSV output (requires intraday SPX bars)
+curl "http://127.0.0.1:8080/v1/candles?strike=4400&expiration=2024-03-15&right=put&start=1709217000000&end=1710423000000&interval=1d&vol_method=fixed&iv=0.25&greeks=true&format=csv"
 
 # fixed volatility, skew off, no tick rounding
-curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=call&start=1709645400000&end=1709731800000&interval=1h&vol_method=fixed&iv=0.25&skew=false&tick_round=false"
+curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=call&start=1709649000000&end=1709735400000&interval=1h&vol_method=fixed&iv=0.25&skew=false&tick_round=false"
 ```
 
 ## `GET /v1/data`
@@ -107,7 +107,7 @@ and loaded flags for `vix`, `treasury` and `dividends`. Response (200, values ma
 
 ```json
 {
-  "spx": {"first": 1709209800000, "last": 1710325800000},
+  "spx": {"first": 1709217000000, "last": 1710336600000},
   "base_step_ms": 60000,
   "vix_loaded": true,
   "treasury_loaded": true,

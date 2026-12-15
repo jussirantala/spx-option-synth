@@ -3,7 +3,7 @@
 `spx-option-synth` is an open-source, self-hosted server that generates synthetic (theoretical) SPX
 option OHLC candles. It prices European SPX options with Black-Scholes-Merton and a VIX-based
 volatility model, and serves the result over a small HTTP API. The pricing model is a port of the
-ta-quant option-bot theoretical pricing model, so every formula is documented and reproducible.
+ta-quant option-bot theoretical pricing model, so the pricing, volatility and candle rules are documented and reproducible.
 
 **All prices are theoretical model prices, not market data and not financial advice.** The
 repository ships no market data: you provide your own SPX, VIX, Treasury-yield and dividend-yield
@@ -24,7 +24,7 @@ CSV files.
 
 - **Not market data.** Every candle is model output. Real quotes will differ, most of all for deep
   OTM strikes and near expiry. See [Limitations](./limitations.md).
-- **Not SPX-only-by-accident, but SPX-only:** no other underlyings, now or as a hidden option.
+- **SPX only; no other underlyings are supported.**
 - **Not an exchange feed:** no volume, no open interest, no American exercise, no persistence
   beyond the in-memory data loaded at startup, no authentication or rate limiting in v1.
 - **Not financial advice.**
