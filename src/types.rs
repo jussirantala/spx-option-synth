@@ -159,8 +159,10 @@ pub enum ApiError {
     TooManyCandles(usize),
     #[error("invalid query parameter: {0}")]
     InvalidParameter(&'static str),
-    #[error("fixed volatility or missing VIX requires iv")]
+    #[error("fixed volatility requires iv")]
     MissingIv,
+    #[error("no usable VIX bar at {0} (UTC ms); use vol_method=fixed with iv")]
+    MissingVix(i64),
     #[error("route not found")]
     NotFound,
     #[error("internal server error")]
@@ -179,6 +181,7 @@ impl ApiError {
             Self::TooManyCandles(_) => "too_many_candles",
             Self::InvalidParameter(_) => "invalid_parameter",
             Self::MissingIv => "missing_iv",
+            Self::MissingVix(_) => "missing_vix",
             Self::NotFound => "not_found",
             Self::Internal => "internal_error",
         }
@@ -186,7 +189,7 @@ impl ApiError {
 
     pub fn status(&self) -> u16 {
         match self {
-            Self::MissingIv => 422,
+            Self::MissingIv | Self::MissingVix(_) => 422,
             Self::NotFound => 404,
             Self::Internal => 500,
             _ => 400,

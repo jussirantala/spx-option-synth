@@ -2,20 +2,21 @@ use crate::types::{ModelConfig, Right, VolMethod};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum VolatilityError {
-    #[error("fixed volatility or missing VIX requires iv")]
+    #[error("fixed volatility requires iv")]
     MissingIv,
+    #[error("VIX-based volatility requires a usable VIX bar")]
+    MissingVix,
 }
-/// Missing VIX falls back to request IV, independently of the configured method.
 pub fn base_volatility(
     vix: Option<f64>,
     iv: Option<f64>,
     ttm_years: f64,
     config: &ModelConfig,
 ) -> Result<f64, VolatilityError> {
-    if config.vol_method == VolMethod::Fixed || vix.is_none() {
+    if config.vol_method == VolMethod::Fixed {
         return iv.ok_or(VolatilityError::MissingIv);
     }
-    let v = vix.unwrap() / 100.0;
+    let v = vix.ok_or(VolatilityError::MissingVix)? / 100.0;
     let ratio = ttm_years * 365.25 / config.blend_threshold_days;
     Ok(match config.vol_method {
         VolMethod::VixRaw => v,

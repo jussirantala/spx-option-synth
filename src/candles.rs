@@ -7,7 +7,7 @@ use crate::{
         ApiError, Candle, CandleGreeks, CandleMeta, CandleRequest, CandleResponse, ModelConfig,
         PricingInputs, Settlement, VolMethod,
     },
-    volatility::{adjusted_volatility, base_volatility, skew_factor},
+    volatility::{VolatilityError, adjusted_volatility, base_volatility, skew_factor},
 };
 use chrono::Datelike;
 
@@ -63,9 +63,14 @@ fn price_bar(
     let t0 = bar.timestamp;
     let step = data.base_step_ms();
     let ttm = |ts| time_to_maturity(ts, expiry_ms, model.min_ttm_years);
-    let vix = data.vix_close_at(t0);
+    let vix = (model.vol_method != VolMethod::Fixed)
+        .then(|| data.vix_close_at(t0))
+        .flatten();
     let open_ttm = ttm(t0);
-    let base = base_volatility(vix, req.iv, open_ttm, model).map_err(|_| ApiError::MissingIv)?;
+    let base = base_volatility(vix, req.iv, open_ttm, model).map_err(|error| match error {
+        VolatilityError::MissingIv => ApiError::MissingIv,
+        VolatilityError::MissingVix => ApiError::MissingVix(t0),
+    })?;
     let factor = skew_factor(
         req.right,
         bar.open,

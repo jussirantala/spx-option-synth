@@ -74,6 +74,10 @@ fn volatility_methods_skew_and_rounding() {
         0.2 * 0.5_f64.sqrt(),
         1e-12,
     );
+    assert_eq!(
+        base_volatility(None, Some(0.25), 0.1, &c),
+        Err(VolatilityError::MissingVix)
+    );
     c.vol_method = VolMethod::Fixed;
     near(
         base_volatility(Some(99.0), Some(0.25), 0.1, &c).unwrap(),

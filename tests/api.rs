@@ -269,7 +269,7 @@ async fn am_requires_third_friday() {
 }
 
 #[tokio::test]
-async fn fixed_method_and_missing_vix_require_iv() {
+async fn fixed_method_requires_iv() {
     expect_error(
         app(),
         &[("vol_method", "fixed")],
@@ -277,21 +277,49 @@ async fn fixed_method_and_missing_vix_require_iv() {
         "missing_iv",
     )
     .await;
-    let no_vix = app_with("no-vix", Config::default());
-    expect_error(
-        no_vix.clone(),
-        &[],
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "missing_iv",
-    )
-    .await;
-    let body = request_json(
-        no_vix,
-        &query(&[("iv", "0.24"), ("skew", "false"), ("greeks", "true")]),
-        StatusCode::OK,
-    )
-    .await;
-    assert_eq!(body["candles"][0]["iv"], 0.24);
+}
+
+#[tokio::test]
+async fn missing_or_stale_vix_does_not_fall_back_to_request_iv() {
+    let mut stale = Config::default();
+    stale.data.vix_max_staleness = 0;
+    for app in [
+        app_with("no-vix", Config::default()),
+        app_with("daily", stale),
+    ] {
+        expect_error(
+            app.clone(),
+            &[],
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "missing_vix",
+        )
+        .await;
+        let error = request_json(
+            app.clone(),
+            &query(&[("iv", "0.24")]),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        )
+        .await;
+        assert_eq!(error["error"]["code"], "missing_vix");
+        assert!(
+            error["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains(&open().to_string())
+        );
+        let body = request_json(
+            app,
+            &query(&[
+                ("vol_method", "fixed"),
+                ("iv", "0.24"),
+                ("skew", "false"),
+                ("greeks", "true"),
+            ]),
+            StatusCode::OK,
+        )
+        .await;
+        assert_eq!(body["candles"][0]["iv"], 0.24);
+    }
 }
 
 fn ohlc_valid(c: &Candle) -> bool {
