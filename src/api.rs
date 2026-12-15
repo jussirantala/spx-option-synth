@@ -37,13 +37,18 @@ impl AppState {
 struct ApiDoc;
 
 pub fn router(state: AppState) -> Router {
+    let mut openapi = ApiDoc::openapi();
+    openapi.info.description = Some(format!(
+        "Synthetic, theoretical SPX option candles. Licensed under AGPL-3.0-only; source: {}",
+        state.config.api.source_url
+    ));
     Router::new()
         .route("/v1/candles", get(candle_handler))
         .route("/v1/data", get(coverage))
         .route("/healthz", get(health))
         .fallback(|| async { ApiError::NotFound })
         .with_state(state)
-        .merge(SwaggerUi::new("/docs").url("/openapi.json", ApiDoc::openapi()))
+        .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi))
 }
 
 #[derive(Serialize, ToSchema)]
@@ -182,9 +187,19 @@ fn csv(response: CandleResponse) -> Result<Vec<u8>, ApiError> {
     })
 }
 
-#[utoipa::path(get, path = "/v1/data", responses((status = 200, body = Coverage)))]
-async fn coverage(State(state): State<AppState>) -> Json<Coverage> {
-    Json(state.data.coverage())
+#[derive(Serialize, ToSchema)]
+struct DataResponse {
+    #[serde(flatten)]
+    coverage: Coverage,
+    source_url: String,
+}
+
+#[utoipa::path(get, path = "/v1/data", responses((status = 200, body = DataResponse)))]
+async fn coverage(State(state): State<AppState>) -> Json<DataResponse> {
+    Json(DataResponse {
+        coverage: state.data.coverage(),
+        source_url: state.config.api.source_url.clone(),
+    })
 }
 
 #[derive(Serialize, ToSchema)]

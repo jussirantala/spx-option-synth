@@ -37,3 +37,5 @@ max_candles = 100000
 max_base_bars = 200000
 # Strike increment in index points, in whole cents.
 strike_step = 5.0
+# Where users of this server can get its source (AGPL-3.0 section 13); set it if you run a modified version.
+source_url = "https://github.com/jussirantala/spx-option-synth"

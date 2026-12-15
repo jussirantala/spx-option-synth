@@ -15,6 +15,7 @@ pub struct ApiConfig {
     pub max_candles: usize,
     pub max_base_bars: usize,
     pub strike_step: f64,
+    pub source_url: String,
 }
 
 impl Default for ApiConfig {
@@ -23,6 +24,7 @@ impl Default for ApiConfig {
             max_candles: 100_000,
             max_base_bars: 200_000,
             strike_step: 5.0,
+            source_url: "https://github.com/jussirantala/spx-option-synth".to_owned(),
         }
     }
 }
@@ -90,6 +92,17 @@ impl Config {
                 "must be a positive increment representable in integer cents",
             ));
         }
+        let url = &self.api.source_url;
+        let host = url
+            .strip_prefix("https://")
+            .or_else(|| url.strip_prefix("http://"))
+            .unwrap_or("");
+        if host.is_empty() || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+            return Err(ConfigError(
+                "api.source_url",
+                "must be a non-empty http:// or https:// URL",
+            ));
+        }
         for (key, value) in [
             ("api.max_candles", self.api.max_candles),
             ("api.max_base_bars", self.api.max_base_bars),
@@ -124,6 +137,10 @@ mod tests {
             ("api", "strike_step", "nan"),
             ("api", "strike_step", "0.001"),
             ("api", "max_candles", "0"),
+            ("api", "source_url", "\"\""),
+            ("api", "source_url", "\"https://\""),
+            ("api", "source_url", "\"ftp://example.com/src\""),
+            ("api", "source_url", "\"https://example.com/a b\""),
             ("api", "max_base_bars", "0"),
             ("data", "base_step", "0"),
             ("data", "vix_max_staleness", "-1"),

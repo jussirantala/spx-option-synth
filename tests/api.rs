@@ -480,7 +480,8 @@ async fn data_coverage_reports_bounds_step_and_optional_files() {
             "spx_first_ts": ts("2024-01-05T09:30:00-05:00"),
             "spx_last_ts": ts("2024-11-29T12:59:00-05:00"),
             "base_step_ms": MIN,
-            "vix_loaded": true, "treasury_loaded": true, "dividends_loaded": true
+            "vix_loaded": true, "treasury_loaded": true, "dividends_loaded": true,
+            "source_url": "https://github.com/jussirantala/spx-option-synth"
         })
     );
     let coverage = request_json(
@@ -492,6 +493,27 @@ async fn data_coverage_reports_bounds_step_and_optional_files() {
     for key in ["vix_loaded", "treasury_loaded", "dividends_loaded"] {
         assert_eq!(coverage[key], false);
     }
+}
+
+#[tokio::test]
+async fn source_link_defaults_and_follows_config() {
+    let default = request_json(app(), "/v1/data", StatusCode::OK).await;
+    assert_eq!(
+        default["source_url"],
+        "https://github.com/jussirantala/spx-option-synth"
+    );
+    let mut config = Config::default();
+    config.api.source_url = "https://example.com/my-fork".to_owned();
+    let app = app_with("", config);
+    let data = request_json(app.clone(), "/v1/data", StatusCode::OK).await;
+    assert_eq!(data["source_url"], "https://example.com/my-fork");
+    let spec = request_json(app, "/openapi.json", StatusCode::OK).await;
+    assert!(
+        spec["info"]["description"]
+            .as_str()
+            .unwrap()
+            .contains("https://example.com/my-fork")
+    );
 }
 
 #[tokio::test]
@@ -513,6 +535,12 @@ async fn openapi_and_swagger_ui_are_served() {
     let candle = &spec["paths"]["/v1/candles"]["get"];
     assert!(candle["responses"]["200"]["content"]["text/csv"].is_object());
     assert_eq!(candle["parameters"].as_array().unwrap().len(), 15);
+    assert!(
+        spec["info"]["description"]
+            .as_str()
+            .unwrap()
+            .contains("https://github.com/jussirantala/spx-option-synth")
+    );
     let (redirect, _, _) = get(app(), "/docs").await;
     assert!(redirect.is_redirection());
     let (status, mime, body) = get(app(), "/docs/").await;
