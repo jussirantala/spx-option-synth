@@ -43,7 +43,7 @@ The repo SHALL have an AGENTS.md for AI coding agents (project purpose, layout, 
 - **THEN** CLAUDE.md loads AGENTS.md through @AGENTS.md and contains no duplicated rules
 
 ### Requirement: Conventional commits
-Every commit on main SHALL follow Conventional Commits 1.0 (type(scope)!: subject, types feat, fix, docs, test, refactor, perf, build, ci, chore, revert, style), enforced locally by a .githooks/commit-msg hook and in CI by a job that checks every commit of a pull request (merge commits and fixup! / squash! excepted locally only).
+Every commit on main SHALL follow Conventional Commits 1.0 (type(scope)!: subject, types feat, fix, docs, test, refactor, perf, build, ci, chore, revert, style), enforced locally by a .githooks/commit-msg hook and in CI by a job that checks every commit of a pull request (merge commits are exempt in both places; fixup! / squash! commits are allowed by the local hook only).
 
 #### Scenario: Bad message
 - **WHEN** a commit message is "market data" with the hooks enabled
