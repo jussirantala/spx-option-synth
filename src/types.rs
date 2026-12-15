@@ -72,3 +72,124 @@ impl Default for ModelConfig {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum CandleFormat {
+    #[default]
+    Json,
+    Csv,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, utoipa::IntoParams, utoipa::ToSchema)]
+#[into_params(parameter_in = Query)]
+pub struct CandleRequest {
+    pub strike: f64,
+    pub expiration: chrono::NaiveDate,
+    pub right: Right,
+    pub start: i64,
+    pub end: i64,
+    pub interval: String,
+    #[serde(default)]
+    #[param(required = false)]
+    pub settlement: Settlement,
+    pub vol_method: Option<VolMethod>,
+    pub iv: Option<f64>,
+    pub rate: Option<f64>,
+    pub div_yield: Option<f64>,
+    pub skew: Option<bool>,
+    #[serde(default)]
+    #[param(required = false)]
+    pub greeks: bool,
+    pub tick_round: Option<bool>,
+    #[serde(default)]
+    #[param(required = false)]
+    pub format: CandleFormat,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, utoipa::ToSchema)]
+pub struct CandleGreeks {
+    pub delta: f64,
+    pub gamma: f64,
+    pub theta: f64,
+    pub vega: f64,
+    pub iv: f64,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, utoipa::ToSchema)]
+pub struct Candle {
+    pub t: i64,
+    pub o: f64,
+    pub h: f64,
+    pub l: f64,
+    pub c: f64,
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub greeks: Option<CandleGreeks>,
+}
+
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct CandleMeta {
+    pub request: CandleRequest,
+    pub model: ModelConfig,
+    pub expiry_ms: i64,
+    pub base_step_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct CandleResponse {
+    pub meta: CandleMeta,
+    pub candles: Vec<Candle>,
+}
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ApiError {
+    #[error("strike must be a positive multiple of strike_step")]
+    InvalidStrike,
+    #[error("expiration must be a date in YYYY-MM-DD format")]
+    InvalidExpiration,
+    #[error("right must be call or put")]
+    InvalidRight,
+    #[error("settlement must be pm, or am on the third Friday of the month")]
+    InvalidSettlement,
+    #[error("start and end must be UTC milliseconds with start < end")]
+    InvalidSpan,
+    #[error("interval must be Nm, Nh or 1d and a multiple of the base step")]
+    InvalidInterval,
+    #[error("request exceeds the configured maximum of {0} candles")]
+    TooManyCandles(usize),
+    #[error("invalid query parameter: {0}")]
+    InvalidParameter(&'static str),
+    #[error("fixed volatility or missing VIX requires iv")]
+    MissingIv,
+    #[error("route not found")]
+    NotFound,
+    #[error("internal server error")]
+    Internal,
+}
+
+impl ApiError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::InvalidStrike => "invalid_strike",
+            Self::InvalidExpiration => "invalid_expiration",
+            Self::InvalidRight => "invalid_right",
+            Self::InvalidSettlement => "invalid_settlement",
+            Self::InvalidSpan => "invalid_span",
+            Self::InvalidInterval => "invalid_interval",
+            Self::TooManyCandles(_) => "too_many_candles",
+            Self::InvalidParameter(_) => "invalid_parameter",
+            Self::MissingIv => "missing_iv",
+            Self::NotFound => "not_found",
+            Self::Internal => "internal_error",
+        }
+    }
+
+    pub fn status(&self) -> u16 {
+        match self {
+            Self::MissingIv => 422,
+            Self::NotFound => 404,
+            Self::Internal => 500,
+            _ => 400,
+        }
+    }
+}

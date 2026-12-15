@@ -79,7 +79,8 @@ For each SPX base bar `[t0, t1)` (t1 = t0 + base step):
 `O = price(S_open, t0)`, `C = price(S_close, t1)`, and `x_hi = price(S_high, tm)`, `x_lo = price(S_low, tm)`
 with `tm` the bar midpoint; `H = max(O, C, x_hi, x_lo)`, `L = min(O, C, x_hi, x_lo)`.
 (For a call `x_hi` is the high candidate, for a put `x_lo` is; taking max/min of all four keeps
-`L ≤ O, C ≤ H` always true.) Volatility, rate and dividend are taken once per base bar.
+`L ≤ O, C ≤ H` always true.) Volatility, rate and dividend are taken once per base bar. Base volatility and skew are resolved
+at the bar open (t0 and SPX open), and the same IV is used at all four points and for close greeks.
 Base bars are grouped into output buckets aligned to the 09:30 ET session open, bucket length =
 `interval`, last bucket cut at the session end; `1d` = one bucket per session. Output OHLC:
 open of first bar, max high, min low, close of last bar; candle `t` = bucket start (UTC ms).
