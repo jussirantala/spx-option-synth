@@ -22,11 +22,20 @@ env:
 
 jobs:
   verify:
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
+      - name: Resolve release tag to a commit
+        id: tag
+        shell: bash
+        run: |
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          test "$(git rev-parse HEAD)" = "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
       - name: Verify tag matches package version
         shell: bash
@@ -57,7 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.verify.outputs.commit }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -99,11 +108,14 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [verify, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
@@ -115,8 +127,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VERIFIED_COMMIT: ${{ needs.verify.outputs.commit }}
         run: |
           sha256sum -- *.tar.gz *.zip > SHA256SUMS.txt
+          ref="refs/tags/$TAG"
+          refs=$(git ls-remote --exit-code origin "$ref" "$ref^{}")
+          commit=$(awk -v ref="$ref" '$2 == ref { tag = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : tag) }' <<< "$refs")
+          if [[ "$commit" != "$VERIFIED_COMMIT" ]]; then
+            echo "::error::Release tag '$TAG' no longer points to verified commit $VERIFIED_COMMIT"
+            exit 1
+          fi
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" ./*.tar.gz ./*.zip SHA256SUMS.txt \
