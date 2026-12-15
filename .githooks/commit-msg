@@ -1,0 +1,40 @@
+#!/bin/sh
+# Commit-msg hook: enforce Conventional Commits.
+# Enable with: git config core.hooksPath .githooks
+#
+# Rule: the first non-comment line must be a Conventional Commit subject,
+# at most 100 characters:
+#   ^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+
+# Merge, Revert, fixup! and squash! commits are allowed through unchanged.
+
+MSG_FILE="$1"
+
+SUBJECT=$(sed -e 's/^[[:space:]]*//' "$MSG_FILE" | grep -v '^#' | grep -v '^$' | head -n 1)
+
+case "$SUBJECT" in
+    "Merge "* | "Revert \"" | "fixup! "* | "squash! "*)
+        exit 0
+        ;;
+esac
+
+fail() {
+    echo "commit-msg FAILED: '$1'" >&2
+    echo "" >&2
+    echo "Rule: the first line must be a Conventional Commit subject" >&2
+    echo "of at most 100 characters, matching:" >&2
+    echo "  ^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\\([a-z0-9._/-]+\\))?!?: .+" >&2
+    echo "Example:" >&2
+    echo "  feat(data): load VIX as-of" >&2
+    exit 1
+}
+
+if ! printf '%s' "$SUBJECT" | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+'; then
+    fail "not a Conventional Commit subject: '$SUBJECT'"
+fi
+
+SUBJECT_LEN=$(printf '%s' "$SUBJECT" | awk '{ print length($0) }')
+if [ "$SUBJECT_LEN" -gt 100 ]; then
+    fail "subject is $SUBJECT_LEN characters (max 100): '$SUBJECT'"
+fi
+
+exit 0

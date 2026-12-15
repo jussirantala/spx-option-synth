@@ -1,0 +1,24 @@
+#!/bin/sh
+# Pre-commit hook: format check, lints, tests.
+# Enable with: git config core.hooksPath .githooks
+set -e
+
+echo "pre-commit: cargo fmt --all -- --check"
+if ! cargo fmt --all -- --check; then
+    echo "pre-commit FAILED: unformatted code; run 'cargo fmt --all'" >&2
+    exit 1
+fi
+
+echo "pre-commit: cargo clippy --all-targets -- -D warnings"
+if ! cargo clippy --all-targets -- -D warnings; then
+    echo "pre-commit FAILED: clippy warnings present" >&2
+    exit 1
+fi
+
+echo "pre-commit: cargo test"
+if ! cargo test; then
+    echo "pre-commit FAILED: tests failed" >&2
+    exit 1
+fi
+
+exit 0
