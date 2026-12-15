@@ -1,7 +1,7 @@
 ## 1. Scaffold
 
 - [x] 1.1 `cargo init --lib` + `src/main.rs` binary `spx-option-synth`; edition 2024; stable toolchain (CI via dtolnay/rust-toolchain; local toolchain file omitted by approved direction to preserve working GNU host); `.gitignore` (target/, data/, *.local.toml); `.gitattributes` with `* text=auto eol=lf`
-- [ ] 1.2 LICENSE-MIT, LICENSE-APACHE (copyright Jussi Rantala), `Cargo.toml` `license = "MIT OR Apache-2.0"`, repository URL
+- [ ] 1.2 LICENSE = GNU AGPL-3.0 text, `Cargo.toml` `license = "AGPL-3.0-only"`, CLA.md, README dual-license section, `api.source_url` in /v1/data and OpenAPI; no MIT/Apache files (owner decision 2026-12-15: AGPL-3.0 + commercial license)
 - [ ] 1.3 `.githooks/pre-commit` (fmt --check, clippy --all-targets -D warnings, test) and CONTRIBUTING.md explaining `git config core.hooksPath .githooks`
 - [ ] 1.4 `.github/pull_request_template.md`, `.github/CODEOWNERS` (`* @jussirantala`)
 - [ ] 1.5 Commit: "scaffold"

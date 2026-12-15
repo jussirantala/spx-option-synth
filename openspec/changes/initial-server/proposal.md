@@ -7,7 +7,9 @@ open-source, self-hosted Rust server that anyone can run against their own SPX/V
 
 ## What Changes
 
-- New public repo `jussirantala/spx-option-synth` (MIT OR Apache-2.0), Rust (edition 2024), `axum` HTTP server.
+- New public repo `jussirantala/spx-option-synth` dual-licensed: GNU AGPL-3.0-only for everyone,
+  plus a separate commercial license from the author for those who do not want the AGPL obligations
+  (owner decision 2026-12-15), Rust (edition 2024), `axum` HTTP server.
 - **SPX only.** No other underlyings, now or as a hidden option.
 - Pricing core: European Black-Scholes-Merton with continuous dividend yield, ported from option-bot,
   plus greeks. Every model setting (volatility method, blend threshold, skew on/off, skew beta tables,
@@ -43,6 +45,12 @@ open-source, self-hosted Rust server that anyone can run against their own SPX/V
 - No change to ta-quant/option-bot.
 
 ## Open questions
+
+0. **Dual licensing.** Recommended: AGPL-3.0-only (not -or-later, so future license choices stay with the
+   author); the README explains the commercial license and points to the author's GitHub profile (no email
+   published); contributors accept an in-repo CLA.md based on the Apache Individual CLA v2.2 (copyright and
+   patent license incl. the right to sublicense, so the author can relicense commercially) via a PR template
+   checkbox; no external CLA bot. The CLA text is adapted from a known template, not legal advice.
 
 1. **Parquet input?** Recommended: no in v1, CSV only (keeps dependencies small); add later if asked.
 2. **Candle alignment for intraday intervals.** Recommended: align to the 09:30 ET session open

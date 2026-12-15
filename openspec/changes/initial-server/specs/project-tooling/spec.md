@@ -26,7 +26,18 @@ The repo SHALL ship a pre-commit hook in .githooks/ that runs cargo fmt --check,
 - **THEN** the commit is rejected
 
 ### Requirement: Contribution files
-The repo SHALL have a pull request template, CODEOWNERS with "* @jussirantala", CONTRIBUTING.md, LICENSE-MIT and LICENSE-APACHE, and a README with a disclaimer that prices are theoretical.
+The repo SHALL have a pull request template, CODEOWNERS with "* @jussirantala", CONTRIBUTING.md, a CLA.md (based on the Apache Individual CLA v2.2, granting the author a copyright and patent license with the right to sublicense, so contributions can be relicensed commercially) that every pull request accepts through a PR template checkbox, a LICENSE file with the unmodified GNU AGPL-3.0 text, Cargo.toml license = "AGPL-3.0-only", a copyright notice "Copyright (C) 2026 Jussi Rantala" in the README, and a README with a disclaimer that prices are theoretical, the dual licensing (AGPL-3.0-only, or a commercial license from the author for use without the AGPL obligations) and how to ask for a commercial license.
+
+#### Scenario: License identification
+- **WHEN** someone reads README.md, Cargo.toml or a release archive
+- **THEN** each names AGPL-3.0-only, the README also explains the commercial license option, and no file mentions MIT, Apache-2.0 or PolyForm as the project license
+
+### Requirement: Source offer for network users
+The server SHALL expose a configurable source URL (api.source_url, default https://github.com/jussirantala/spx-option-synth) in the /v1/data response and the OpenAPI info, so anyone running a modified version can meet AGPL-3.0 section 13 by pointing it at their source.
+
+#### Scenario: Source link
+- **WHEN** GET /v1/data is called with default config
+- **THEN** the response contains source_url https://github.com/jussirantala/spx-option-synth
 
 #### Scenario: New PR
 - **WHEN** someone opens a pull request
@@ -84,7 +95,7 @@ The released binary SHALL be fully configurable at runtime: every model, data an
 - **THEN** the server starts with the same settings as with no config file
 
 ### Requirement: GitHub Releases
-The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*, fails if the tag does not equal the Cargo.toml version, builds release binaries for x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin and x86_64-pc-windows-msvc, packages each with README, licenses and config.example.toml (tar.gz, zip on Windows), and publishes them with SHA-256 checksums to a GitHub Release with generated notes.
+The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*, fails if the tag does not equal the Cargo.toml version, builds release binaries for x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin and x86_64-pc-windows-msvc, packages each with README, LICENSE and config.example.toml (tar.gz, zip on Windows), and publishes them with SHA-256 checksums to a GitHub Release with generated notes.
 
 #### Scenario: Tag push
 - **WHEN** tag v0.1.0 is pushed and Cargo.toml has version 0.1.0
