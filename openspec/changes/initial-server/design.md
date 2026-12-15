@@ -82,7 +82,8 @@ with `tm` the bar midpoint; `H = max(O, C, x_hi, x_lo)`, `L = min(O, C, x_hi, x_
 `L ≤ O, C ≤ H` always true.) Volatility, rate and dividend are taken once per base bar. Base volatility and skew are resolved
 at the bar open (t0 and SPX open), and the same IV is used at all four points and for close greeks.
 Base bars are grouped into output buckets aligned to the 09:30 ET session open, bucket length =
-`interval`, last bucket cut at the session end; `1d` = one bucket per session. Output OHLC:
+`interval`, last bucket cut at the session end; `1d` = one bucket per session. The base-step divisibility rule
+applies to `Nm` and `Nh` only. Output OHLC:
 open of first bar, max high, min low, close of last bar; candle `t` = bucket start (UTC ms).
 Only base bars with `t0 ≥ start` and `t0 < end` and `t0 < expiry` are used; partial buckets at the
 span edges are returned as they are. Tick rounding (default on): price `< 3.00` → nearest 0.05,
