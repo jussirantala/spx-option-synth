@@ -18,12 +18,12 @@
 
 ## 3. Market data
 
-- [ ] 3.1 Types: `Bar`, `Series`, `YieldTable`, `MarketData`, `DataConfig`
-- [ ] 3.2 CSV loaders with validation errors naming file and line; RTH filter with dropped count; base-step detection / override
-- [ ] 3.3 As-of lookups: VIX (staleness), rates (ln(1+y/100)), dividends, lookback and defaults
-- [ ] 3.4 Fixture generator `scripts/gen_fixtures.rs` (a `cargo run --example gen_fixtures`, seeded, no new runtime deps) writing tiny synthetic spx/vix/treasury/dividend CSVs to `tests/fixtures/` (include a DST week, a half-day, a weekend, pre/post-market rows and a daily-VIX variant); `tests/fixtures/README.md` says SYNTHETIC — NOT MARKET DATA
-- [ ] 3.5 Unit tests for every scenario in `specs/market-data`
-- [ ] 3.6 Commit: "market data"
+- [x] 3.1 Types: `Bar`, `Series`, `YieldTable`, `MarketData`, `DataConfig`
+- [x] 3.2 CSV loaders with validation errors naming file and line; RTH filter with dropped count; base-step detection / override
+- [x] 3.3 As-of lookups: VIX (staleness), rates (ln(1+y/100)), dividends, lookback and defaults
+- [x] 3.4 Fixture generator `scripts/gen_fixtures.rs` (a `cargo run --example gen_fixtures`, seeded, no new runtime deps) writing tiny synthetic spx/vix/treasury/dividend CSVs to `tests/fixtures/` (include a DST week, a half-day, a weekend, pre/post-market rows and a daily-VIX variant); `tests/fixtures/README.md` says SYNTHETIC — NOT MARKET DATA
+- [x] 3.5 Unit tests for every scenario in `specs/market-data`
+- [x] 3.6 Commit: "market data"
 
 ## 4. Candles and API
 
