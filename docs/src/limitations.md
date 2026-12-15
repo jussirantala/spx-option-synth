@@ -46,8 +46,10 @@ differ substantially from market quotes, especially deep out of the money and ne
   (default bind `127.0.0.1:8080`).
 - **Single-node:** no clustering, no horizontal scaling.
 - **No volume or open interest** — options candles carry no volume column.
-- **`max_candles` (default 100000)** bounds a single request; very long spans with fine intervals
-  will be rejected rather than served.
+- **`api.max_candles` (default 100000)** bounds the output candles of a single request, and
+  **`api.max_base_bars` (default 200000)** bounds the SPX base bars it may select, checked before
+  any pricing; requests over either limit are rejected (HTTP 400) rather than served.
+- **No early-close calendar:** half-day sessions are handled only by the SPX data ending early.
 
 ## What this is not
 

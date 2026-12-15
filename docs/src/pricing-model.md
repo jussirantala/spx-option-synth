@@ -131,7 +131,7 @@ Default beta tables (option-bot values):
 | dte90 (30 < d ≤ 90) | 0.7 | 0.35 |
 | dte91plus (> 90 d) | 1.0 | 0.5 |
 
-The bucket edges (1, 7, 30, 90) are configurable. The adjusted volatility is:
+The bucket edges (1, 7, 30, 90) and the beta tables are configurable (`model.bucket_edges`, `model.put_betas`, `model.call_betas`). The adjusted volatility is:
 
 ```
 sigma_adj = max( sigma * f, min_volatility )

@@ -45,7 +45,9 @@ timestamp,open,high,low,close
 ### RTH filtering (SPX only)
 
 SPX is only calculated in regular trading hours, so an SPX bar is used only if it lies **fully
-inside 09:30–16:00 America/New_York** on its date. Pre-market, post-market and overnight bars are
+inside 09:30–16:00 America/New_York** on its date. The server has no early-close calendar: on a
+half day it prices whatever bars your file contains, so early closes are handled only by the data
+ending early. Pre-market, post-market and overnight bars are
 dropped, and the number of dropped bars is written to the log at startup. VIX files are not RTH
 filtered.
 
@@ -67,6 +69,10 @@ Startup fails, naming the file and the line number, when a candle file contains:
 - duplicate timestamps;
 - non-positive prices (`open`, `high`, `low` or `close` ≤ 0);
 - `high < max(open, close)` or `low > min(open, close)`.
+
+After RTH filtering, every SPX bar must start on the session grid, that is, a whole number of base
+steps after 09:30 ET. A bar that does not fails startup with `spx.csv:<line>: SPX bar start is not on
+the session grid`, naming the line in the original file.
 
 An unparseable row (bad number, wrong column count) also fails startup with the file and line.
 

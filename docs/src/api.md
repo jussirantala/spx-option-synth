@@ -3,7 +3,7 @@
 The server exposes these GET endpoints without authentication. API error responses use JSON:
 
 ```json
-{"error": {"code": "invalid_strike", "message": "strike must be a positive multiple of 5"}}
+{"error": {"code": "invalid_strike", "message": "strike must be a positive multiple of strike_step"}}
 ```
 
 ## `GET /v1/candles`
@@ -33,59 +33,106 @@ Synthetic option OHLC candles for one strike/expiration/right over a time span.
 Only base bars with `t0 >= start`, `t0 < end` and `t0 < the settlement instant` are
 used; a span with no matching data returns HTTP 200 with an empty `candles` list.
 
+Parameters must appear at most once; a repeated or malformed query string is rejected with
+`invalid_parameter`. A **missing required parameter** returns the error code of that parameter:
+`invalid_strike`, `invalid_expiration`, `invalid_right`, `invalid_span` (for `start` or `end`) or
+`invalid_interval`. Optional numeric and boolean parameters that cannot be parsed return
+`invalid_parameter`.
+
+Value ranges: `iv` in (0, 5]; `rate` in [-0.1, 0.5]; `div_yield` in [0, 0.2]; `strike` at most
+100000; `skew`, `greeks` and `tick_round` are `true` or `false`. Violations return
+`invalid_parameter`.
+
 ### Successful response (JSON, 200)
 
-`meta` echoes the inputs and the model settings used; each candle has `t` (bucket start, UTC ms)
-and OHLC. With `greeks=true` each candle also carries `delta`, `gamma`, `theta`, `vega` and `iv`.
-(The values below are made up for illustration from a separate dataset, not the quick-start fixture.)
+The body has `meta` and `candles`. Each candle has `t` (bucket start, UTC ms) and `o`, `h`, `l`, `c`.
+With `greeks=true` each candle also carries `delta`, `gamma`, `theta`, `vega` and `iv`.
+
+`meta` has four parts:
+
+- `request`: the parsed request. Overrides you did not send are `null`, so `vol_method: null` means
+  the config default was used.
+- `model`: the effective model settings after applying per-request overrides (`min_ttm_years`,
+  `blend_threshold_days`, `vol_method`, `skew_enabled`, `put_betas`, `call_betas`, `bucket_edges`,
+  `min_volatility`, `tick_round`).
+- `expiry_ms`: the settlement instant, Unix UTC ms.
+- `base_step_ms`: the base step of the loaded SPX data.
+
+The example below is real output of the server run against the repo's **synthetic** test fixtures
+(`tests/fixtures`), for the request
+`strike=5000&expiration=2024-03-15&right=call&start=1710163800000&end=1710164400000&interval=5m`.
+The numbers are model output on made-up data, not market prices.
 
 ```json
 {
   "meta": {
-    "strike": 4500,
-    "expiration": "2024-03-15",
-    "right": "call",
-    "start": 1709649000000,
-    "end": 1709650800000,
-    "interval": "5m",
-    "settlement": "pm",
-    "vol_method": "vix-dte-blend",
-    "skew": true,
-    "tick_round": true
+    "request": {
+      "strike": 5000.0, "expiration": "2024-03-15", "right": "call",
+      "start": 1710163800000, "end": 1710164400000, "interval": "5m",
+      "settlement": "pm", "vol_method": null, "iv": null, "rate": null,
+      "div_yield": null, "skew": null, "greeks": false, "tick_round": null,
+      "format": "json"
+    },
+    "model": {
+      "min_ttm_years": 0.0001, "blend_threshold_days": 30.0,
+      "vol_method": "vix-dte-blend", "skew_enabled": true,
+      "put_betas": [0.15, 0.3, 0.5, 0.7, 1.0],
+      "call_betas": [0.075, 0.15, 0.25, 0.35, 0.5],
+      "bucket_edges": [1.0, 7.0, 30.0, 90.0],
+      "min_volatility": 0.01, "tick_round": true
+    },
+    "expiry_ms": 1710532800000,
+    "base_step_ms": 60000
   },
   "candles": [
-    {"t": 1709649000000, "o": 612.4, "h": 618.9, "l": 610.2, "c": 615.7},
-    {"t": 1709649300000, "o": 615.7, "h": 620.1, "l": 614.8, "c": 619.3}
+    {"t": 1710163800000, "o": 0.05, "h": 0.1, "l": 0.05, "c": 0.1},
+    {"t": 1710164100000, "o": 0.1, "h": 0.2, "l": 0.05, "c": 0.05}
   ]
 }
+```
+
+With `vol_method=fixed&iv=0.25&greeks=true` on the same span, the candles are (greeks are taken at
+the last base bar's close of each candle):
+
+```json
+{"t": 1710163800000, "o": 0.6, "h": 0.95, "l": 0.6, "c": 0.9, "delta": 0.01942386487495694, "gamma": 0.00037298297966816457, "theta": -0.7108087451129458, "vega": 0.24131855370310615, "iv": 0.24783425005288767}
 ```
 
 ### Successful response (CSV, `format=csv`, 200)
 
 `Content-Type: text/csv`, header `t,o,h,l,c` (plus `delta,gamma,theta,vega,iv` when
-`greeks=true`). Values made up:
+`greeks=true`). There is no `meta` in CSV output. Real output for the same synthetic fixture
+request as above:
 
 ```csv
 t,o,h,l,c
-1709649000000,612.40,618.90,610.20,615.70
-1709649300000,615.70,620.10,614.80,619.30
+1710163800000,0.05,0.1,0.05,0.1
+1710164100000,0.1,0.2,0.05,0.05
 ```
 
 ### Errors
 
 | HTTP | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_strike` | `strike` not a positive multiple of `strike_step` |
-| 400 | `invalid_expiration` | `expiration` not parseable as `YYYY-MM-DD` |
-| 400 | `invalid_right` | `right` neither `call` nor `put` |
-| 400 | `invalid_time_range` | `start >= end` |
-| 400 | `invalid_interval` | `interval` not of the form `Nm`, `Nh` or `1d`, or an `Nm`/`Nh` interval not a multiple of the base step |
+| 400 | `invalid_strike` | `strike` missing, not a number, or not a positive multiple of `strike_step` |
+| 400 | `invalid_expiration` | `expiration` missing or not a valid `YYYY-MM-DD` date |
+| 400 | `invalid_right` | `right` missing, or neither `call` nor `put` |
+| 400 | `invalid_span` | `start` or `end` missing or not an integer, or `start >= end` |
+| 400 | `invalid_interval` | `interval` missing, not of the form `Nm`, `Nh` or `1d`, or an `Nm`/`Nh` interval that is not a multiple of the base step |
 | 400 | `invalid_settlement` | unknown `settlement`, or `am` on a date that is not the third Friday of its month |
-| 400 | `too_many_candles` | the request would produce more than `max_candles` (default 100000) candles |
-| 422 | `missing_iv` | `vol_method=fixed` without `iv` |
-| 422 | `vix_unavailable` | a VIX-based method is requested but no VIX bar exists within `vix_max_staleness` before a bar (the message names the timestamp); also when no VIX file is loaded at all |
+| 400 | `invalid_parameter` | `iv` outside (0, 5], `rate` outside [-0.1, 0.5], `div_yield` outside [0, 0.2], `strike` above 100000, a bad boolean, `vol_method` or `format` value, or a duplicate or malformed query string (the message names the parameter) |
+| 400 | `too_many_candles` | the request would produce more than `api.max_candles` (default 100000) candles |
+| 400 | `too_much_work` | the request selects more than `api.max_base_bars` (default 200000) SPX base bars; checked before any pricing |
+| 422 | `missing_iv` | `vol_method=fixed` (requested or the config default) without `iv` |
+| 422 | `missing_vix` | a VIX-based method is used but no VIX bar exists within `vix_max_staleness` for a bar (the message names the timestamp), or no VIX file is loaded; the server never silently falls back to the request `iv` |
 | 404 | `not_found` | unknown route |
-| 500 | `internal_error` | Unexpected server failure |
+| 500 | `internal_error` | unexpected server failure, including a non-finite price or greek (also for `format=csv`) |
+
+Example (real output, `strike=5001`):
+
+```json
+{"error":{"code":"invalid_strike","message":"strike must be a positive multiple of strike_step"}}
+```
 
 ### curl examples
 
@@ -102,27 +149,31 @@ curl "http://127.0.0.1:8080/v1/candles?strike=4500&expiration=2024-03-15&right=c
 
 ## `GET /v1/data`
 
-Reports what data was loaded at startup: the SPX first and last timestamps, the base step in ms,
-and loaded flags for `vix`, `treasury` and `dividends`. Response (200, values made up):
+Reports what data was loaded at startup: the first and last SPX bar timestamps (`null` when there
+are no bars), the base step in ms, loaded flags for `vix`, `treasury` and `dividends`, and the
+configured `source_url` (see [Licensing](./licensing.md)). Real output against the synthetic test
+fixtures:
 
 ```json
 {
-  "spx": {"first": 1709217000000, "last": 1710336600000},
+  "spx_first_ts": 1704465000000,
+  "spx_last_ts": 1732903140000,
   "base_step_ms": 60000,
   "vix_loaded": true,
   "treasury_loaded": true,
-  "dividends_loaded": false
+  "dividends_loaded": true,
+  "source_url": "https://github.com/jussirantala/spx-option-synth"
 }
 ```
 
 ## `GET /healthz`
 
-Liveness probe. Returns 200 when the server is up.
+Liveness probe. Returns 200 with `{"status":"ok"}` when the server is up.
 
 ## `GET /openapi.json` and `GET /docs`
 
-`/openapi.json` serves the OpenAPI 3 JSON description of this API; `/docs` serves Swagger UI
-rendering it.
+`/openapi.json` serves the OpenAPI 3 JSON description of this API (its `info.description` names
+the configured `source_url`); `/docs` serves Swagger UI rendering it.
 
 ## Note
 

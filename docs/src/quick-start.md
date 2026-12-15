@@ -51,9 +51,13 @@ CLI flags:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--data-dir` | (required) | Directory containing the CSV files |
-| `--config` | `./config.toml` | Optional TOML config file |
-| `--bind` | `127.0.0.1:8080` | Address to listen on |
+| `--data-dir` | (required) | Directory containing the CSV files (env `SPX_SYNTH_DATA_DIR`) |
+| `--config` | `./config.toml` | Optional TOML config file (env `SPX_SYNTH_CONFIG`) |
+| `--bind` | `127.0.0.1:8080` | Address to listen on (env `SPX_SYNTH_BIND`) |
+| `--log` | `info` | Tracing filter (env `SPX_SYNTH_LOG`) |
+
+`spx-option-synth print-config` prints the default configuration as TOML and exits. Flags take
+precedence over environment variables.
 
 The server loads all data into memory at startup and refuses to start with a clear message if
 `spx.csv` is missing or any file fails validation.
