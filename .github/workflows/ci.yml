@@ -58,13 +58,18 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          if ! subjects=$(git log --no-merges --format=%s "${BASE_SHA}..${HEAD_SHA}"); then
+            echo "Failed to read PR commit subjects" >&2
+            exit 1
+          fi
+          if [ -z "$subjects" ]; then exit 0; fi
           bad=""
           while IFS= read -r subject; do
             if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+' \
               || [ "$(printf '%s' "$subject" | awk '{ print length($0) }')" -gt 100 ]; then
               bad="${bad}${subject}"$'\n'
             fi
-          done < <(git log --no-merges --format=%s "${BASE_SHA}..${HEAD_SHA}")
+          done <<< "$subjects"
           if [ -n "$bad" ]; then
             echo "Commit subjects not following Conventional Commits:" >&2
             printf '%s' "$bad" >&2
@@ -73,3 +78,27 @@ jobs:
             echo "Example: feat(data): load VIX as-of" >&2
             exit 1
           fi
+
+  data-guard:
+    name: data-guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject tracked data outside synthetic fixtures
+        shell: bash
+        run: |
+          tracked=$(mktemp)
+          trap 'rm -f -- "$tracked"' EXIT
+          git ls-files -z > "$tracked"
+          bad=0
+          while IFS= read -r -d '' path; do
+            if [[ "$path" != tests/fixtures/* ]]; then
+              case "${path,,}" in
+                *.csv|*.parquet)
+                  printf 'Tracked data outside tests/fixtures/: %q\n' "$path" >&2
+                  bad=1
+                  ;;
+              esac
+            fi
+          done < "$tracked"
+          exit "$bad"

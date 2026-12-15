@@ -5,15 +5,25 @@
 # Rule: the first non-comment line must be a Conventional Commit subject,
 # at most 100 characters:
 #   ^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+
-# Merge, Revert, fixup! and squash! commits are allowed through unchanged.
+# Actual merges, fixup! and squash! commits are allowed through unchanged.
+# Normalize the default Git-generated revert subject for the same CI rule.
 
 MSG_FILE="$1"
+MERGE_HEAD=$(git rev-parse --git-path MERGE_HEAD) || exit 1
+[ ! -f "$MERGE_HEAD" ] || exit 0
 
 SUBJECT=$(sed -e 's/^[[:space:]]*//' "$MSG_FILE" | grep -v '^#' | grep -v '^$' | head -n 1)
 
+NORMALIZE_REVERT=0
 case "$SUBJECT" in
-    "Merge "* | "Revert \"" | "fixup! "* | "squash! "*)
+    "fixup! "* | "squash! "*)
         exit 0
+        ;;
+    'Revert "'*'"')
+        REVERT_SUBJECT=${SUBJECT#'Revert "'}
+        REVERT_SUBJECT=${REVERT_SUBJECT%'"'}
+        SUBJECT="revert: $REVERT_SUBJECT"
+        NORMALIZE_REVERT=1
         ;;
 esac
 
@@ -35,6 +45,19 @@ fi
 SUBJECT_LEN=$(printf '%s' "$SUBJECT" | awk '{ print length($0) }')
 if [ "$SUBJECT_LEN" -gt 100 ]; then
     fail "subject is $SUBJECT_LEN characters (max 100): '$SUBJECT'"
+fi
+
+if [ "${NORMALIZE_REVERT:-0}" = 1 ]; then
+    # Keep the body (including the reverted commit SHA) intact.
+    MSG=$(awk -v prefix='revert: ' '
+        !seen && /^[[:space:]]*Revert ".*"$/ {
+            sub(/^[[:space:]]*Revert "/, prefix)
+            sub(/"$/, "")
+            seen = 1
+        }
+        { print }
+    ' "$MSG_FILE") || exit 1
+    printf '%s\n' "$MSG" > "$MSG_FILE" || exit 1
 fi
 
 exit 0
