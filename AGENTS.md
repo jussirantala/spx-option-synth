@@ -23,15 +23,15 @@ What it is **not** — never let an agent drift past these:
 
 ## Repository layout
 
-- `src/pricing/` — Black-Scholes-Merton, greeks, normal cdf/pdf.
-- `src/expiry/` — settlement times (AM/PM), time to maturity.
-- `src/volatility/` — volatility methods (vix-raw, DTE interpolation,
+- `src/pricing.rs` — Black-Scholes-Merton, greeks, normal cdf/pdf.
+- `src/expiry.rs` — settlement times (AM/PM), time to maturity.
+- `src/volatility.rs` — volatility methods (vix-raw, DTE interpolation,
   DTE blend, fixed) and moneyness skew.
 - `src/data/` — CSV loaders, validation, as-of lookups, RTH filtering.
-- `src/candles/` — base-bar pricing, aggregation into output intervals,
+- `src/candles.rs` — base-bar pricing, aggregation into output intervals,
   tick rounding.
-- `src/api/` — axum router, handlers, errors, OpenAPI.
-- `src/config/` — TOML config loading and defaults.
+- `src/api.rs` — axum router, handlers, errors, OpenAPI.
+- `src/config.rs` — TOML config loading and defaults.
 - `src/main.rs` — CLI only (arg parsing, load data, build router, serve).
 - `tests/` — integration tests against the router in-process.
 - `tests/fixtures/` — small synthetic CSVs generated with

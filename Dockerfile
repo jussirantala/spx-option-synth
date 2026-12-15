@@ -13,4 +13,5 @@ COPY --from=builder /build/target/release/spx-option-synth /usr/local/bin/spx-op
 USER spx
 VOLUME /data
 EXPOSE 8080
-ENTRYPOINT ["spx-option-synth", "--data-dir", "/data", "--bind", "0.0.0.0:8080"]
+ENV SPX_SYNTH_DATA_DIR=/data SPX_SYNTH_BIND=0.0.0.0:8080
+ENTRYPOINT ["spx-option-synth"]

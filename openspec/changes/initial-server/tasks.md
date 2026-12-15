@@ -42,10 +42,10 @@
 - [ ] 5.3 `.github/workflows/ci.yml` (ubuntu: fmt, clippy -D warnings, test; job names stable: `fmt`, `clippy`, `test`), `.github/workflows/docs.yml` (mdBook build + deploy to Pages on push to main)
 - [ ] 5.4 Multi-stage Dockerfile (data dir mounted as a volume) and `.dockerignore`
 - [ ] 5.5 Commit: "docs ci docker"
-- [ ] 5.6 AGENTS.md (purpose, layout, commands, OpenSpec workflow, conventional commits, no market data, SPX only, disclaimer, keep docs in sync) and CLAUDE.md containing `@AGENTS.md`
-- [ ] 5.7 `.githooks/commit-msg` enforcing Conventional Commits; CI job `commits` checking every PR commit; CONTRIBUTING.md and the PR template mention it
-- [ ] 5.8 Final `.gitignore` per the "Ignore rules" requirement; verify with `git check-ignore`
-- [ ] 5.10 `.github/workflows/release.yml` per the "GitHub Releases" requirement; docs page `docs/src/releases.md` (download, verify checksum, run, how maintainers cut a release)
+- [x] 5.6 AGENTS.md (purpose, layout, commands, OpenSpec workflow, conventional commits, no market data, SPX only, disclaimer, keep docs in sync) and CLAUDE.md containing `@AGENTS.md`
+- [x] 5.7 `.githooks/commit-msg` enforcing Conventional Commits; CI job `commits` checking every PR commit; CONTRIBUTING.md and the PR template mention it
+- [x] 5.8 Final `.gitignore` per the "Ignore rules" requirement; verify with `git check-ignore`
+- [x] 5.10 `.github/workflows/release.yml` per the "GitHub Releases" requirement; docs page `docs/src/releases.md` (download, verify checksum, run, how maintainers cut a release)
 - [ ] 5.9 Before the first push, rewrite the unpushed history so every commit on main is a conventional commit
 
 ## 6. Publish (after the code review is clean)
