@@ -90,13 +90,48 @@ fn sorting_and_ranges() {
     assert_eq!(m.spx_bars_in(s, s + 120000).len(), 2);
     assert_eq!(m.spx_bars_in(s, s + 1)[0].timestamp, s);
 }
+#[derive(Clone, Default)]
+struct CapturedLog(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for CapturedLog {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().write(buf)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 #[test]
 fn rth_filter_and_count() {
     let t = Temp::new();
     let s = start();
     t.bars(&[s - 5400000, s, s + 60000, s + 390 * 60000]);
+    let log = CapturedLog::default();
+    let writer = log.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .without_time()
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+    tracing::subscriber::set_global_default(subscriber).unwrap();
     let m = t.load().unwrap();
     assert_eq!(m.dropped_spx_rows, 2);
+    let timestamps: Vec<_> = m
+        .spx_bars_in(i64::MIN, i64::MAX)
+        .iter()
+        .map(|bar| bar.timestamp)
+        .collect();
+    assert_eq!(timestamps, [s, s + 60000]);
+    let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    assert!(
+        log.lines()
+            .any(|line| line.contains("dropped SPX rows outside RTH")
+                && line.contains(&t.0.display().to_string())
+                && line.contains("dropped=2")),
+        "{log}"
+    );
 }
 #[test]
 fn five_minute() {
@@ -171,4 +206,56 @@ fn fixtures_load() {
         assert_eq!(m.base_step_ms(), 60000);
         assert!(m.dropped_spx_rows > 0);
     }
+}
+
+#[test]
+fn spx_bar_off_session_grid_names_original_csv_line() {
+    let t = Temp::new();
+    let s = start();
+    t.bars(&[s + 300_000, s + 180_000, s]);
+    let cfg = DataConfig {
+        base_step: Some(300_000),
+        ..Default::default()
+    };
+    let e = MarketData::load(&t.0, &cfg).unwrap_err();
+    assert!(e.file.ends_with("spx.csv"));
+    assert_eq!(e.line, 3);
+    assert!(e.message.contains("session grid"));
+}
+
+#[test]
+fn optional_coverage_distinguishes_empty_loaded_and_failed_reads() {
+    let t = Temp::new();
+    t.bars(&[start(), start() + 60_000]);
+    t.write("vix.csv", "timestamp,open,high,low,close\n");
+    assert!(t.load().unwrap().coverage().vix_loaded);
+    fs::create_dir(t.0.join("treasury.csv")).unwrap();
+    assert!(t.load().unwrap_err().file.ends_with("treasury.csv"));
+}
+
+#[test]
+fn yields_use_utc_date_and_include_exact_lookback_boundary() {
+    let t = Temp::new();
+    t.bars(&[start(), start() + 60_000]);
+    t.write(
+        "treasury.csv",
+        "date,yield_percent\n2024-03-08,4\n2024-03-09,5\n",
+    );
+    t.write(
+        "dividends.csv",
+        "date,yield\n2024-03-08,0.01\n2024-03-09,0.02\n",
+    );
+    let m = t.load().unwrap();
+    let ts = |iso| {
+        DateTime::parse_from_rfc3339(iso)
+            .unwrap()
+            .timestamp_millis()
+    };
+    for stamp in ["2024-03-09T00:00:00Z", "2024-03-16T23:59:59Z"] {
+        assert_eq!(m.rate_at(ts(stamp)), 1.05_f64.ln());
+        assert_eq!(m.dividend_at(ts(stamp)), 0.02);
+    }
+    let stale = ts("2024-03-17T00:00:00Z");
+    assert_eq!(m.rate_at(stale), 0.04);
+    assert_eq!(m.dividend_at(stale), 0.015);
 }

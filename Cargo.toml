@@ -24,5 +24,5 @@ tracing = "0.1"
 [dev-dependencies]
 proptest = "1"
 http-body-util = "0.1"
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 tower = { version = "0.5", features = ["util"] }

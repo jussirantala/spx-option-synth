@@ -69,6 +69,8 @@ CSV with header `timestamp,open,high,low,close`, timestamp = bar start in UTC ms
 load; duplicate timestamps, non-positive prices or `high < max(open, close)` / `low > min(open, close)`
 fail startup with the file and line number. SPX rows whose bar does not lie fully inside
 09:30â€“16:00 America/New_York are dropped and counted in a log line (SPX is only calculated in RTH).
+Retained SPX bars must start on the grid measured in base steps from the session open.
+Early closes are handled only by the input ending early; no trading calendar is consulted.
 Base step = the most common gap between consecutive bars of the same session (or `data.base_step`
 in config). VIX for a bar: the VIX bar with the same start timestamp, else the most recent earlier
 VIX bar within `vix_max_staleness` (default 1 day, so daily VIX files work); the VIX bar's **close**

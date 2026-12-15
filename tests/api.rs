@@ -33,6 +33,49 @@ fn app_with(fixture: &str, config: Config) -> Router {
     router(AppState::new(data, config))
 }
 
+fn app_with_bars(config: Config, starts: &[i64], vix: &[(i64, u8)]) -> Router {
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    struct Temp(PathBuf);
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = Temp(std::env::temp_dir().join(format!(
+        "spx-api-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    )));
+    fs::create_dir(&dir.0).unwrap();
+    let header = "timestamp,open,high,low,close
+";
+    let mut spx = header.to_string();
+    for t in starts {
+        spx.push_str(&format!(
+            "{t},4711,4723,4709,4721
+"
+        ));
+    }
+    fs::write(dir.0.join("spx.csv"), spx).unwrap();
+    if !vix.is_empty() {
+        let mut csv = header.to_string();
+        for (t, close) in vix {
+            csv.push_str(&format!(
+                "{t},20,40,10,{close}
+"
+            ));
+        }
+        fs::write(dir.0.join("vix.csv"), csv).unwrap();
+    }
+    let data = MarketData::load(&dir.0, &config.data).unwrap();
+    router(AppState::new(data, config))
+}
+
 fn app() -> Router {
     static APP: OnceLock<Router> = OnceLock::new();
     APP.get_or_init(|| app_with("", Config::default())).clone()
@@ -132,10 +175,22 @@ async fn csv_with_and_without_greeks() {
             get(app(), &query(&[("format", "csv"), ("greeks", enabled)])).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(mime, "text/csv");
-        let lines: Vec<_> = body.lines().collect();
-        assert_eq!(lines[0], expected);
-        assert_eq!(lines.len(), 6);
-        assert_eq!(lines[1].split(',').count(), expected.split(',').count());
+        let json = candle_json(&[("greeks", enabled)]).await;
+        let rows = json["candles"].as_array().unwrap();
+        let mut reader = csv::Reader::from_reader(body.as_bytes());
+        let header = reader.headers().unwrap().clone();
+        assert_eq!(header.iter().collect::<Vec<_>>().join(","), expected);
+        let records = reader.records().collect::<Result<Vec<_>, _>>().unwrap();
+        assert_eq!(records.len(), rows.len());
+        for (record, row) in records.iter().zip(rows) {
+            for (key, value) in header.iter().zip(record) {
+                if key == "t" {
+                    assert_eq!(Some(value.parse::<i64>().unwrap()), row[key].as_i64());
+                } else {
+                    assert_eq!(Some(value.parse::<f64>().unwrap()), row[key].as_f64());
+                }
+            }
+        }
     }
 }
 
@@ -230,7 +285,7 @@ async fn interval_must_be_a_multiple_of_the_base_step() {
     let mut config = Config::default();
     config.data.base_step = Some(5 * MIN);
     expect_error(
-        app_with("", config),
+        app_with_bars(config, &[open(), open() + 5 * MIN], &[]),
         &[("interval", "3m")],
         StatusCode::BAD_REQUEST,
         "invalid_interval",
@@ -559,7 +614,7 @@ async fn daily_interval_uses_the_session_without_divisibility_check() {
     let mut config = Config::default();
     config.data.base_step = Some(7 * MIN);
     let body = request_json(
-        app_with("", config),
+        app_with_bars(config, &[open(), open() + 7 * MIN], &[(open(), 21)]),
         &query(&[("interval", "1d")]),
         StatusCode::OK,
     )
@@ -736,5 +791,124 @@ async fn missing_or_duplicate_query_parameters_return_json_400() {
     for extra in ["strike=4725", "strike=5000", "greeks=true&greeks=false"] {
         let body = request_json(app(), &format!("{full}&{extra}"), StatusCode::BAD_REQUEST).await;
         assert_eq!(body["error"]["code"], "invalid_parameter");
+    }
+}
+
+#[tokio::test]
+async fn hourly_and_daily_aggregation_on_sparse_half_day() {
+    let session = ts("2024-11-29T09:30:00-05:00");
+    let start = session.to_string();
+    let end = (session + 390 * MIN).to_string();
+    let span = [
+        ("start", start.as_str()),
+        ("end", end.as_str()),
+        ("expiration", "2024-11-29"),
+        ("tick_round", "false"),
+    ];
+    let fine = candles(&span).await;
+    assert_eq!(
+        fine.iter().map(|c| c.t).collect::<Vec<_>>(),
+        (0..=10)
+            .chain([209])
+            .map(|m| session + m * MIN)
+            .collect::<Vec<_>>()
+    );
+    let hours = candles(&[span.as_slice(), &[("interval", "1h")]].concat()).await;
+    assert_eq!(
+        hours.iter().map(|c| c.t).collect::<Vec<_>>(),
+        [session, session + 180 * MIN]
+    );
+    assert_aggregation(&fine, &hours, 60);
+    for interval in ["1d", "7h"] {
+        let daily = candles(&[span.as_slice(), &[("interval", interval)]].concat()).await;
+        assert_eq!(daily.len(), 1);
+        assert_eq!(daily[0].t, session);
+        assert_aggregation(&fine, &daily, 390);
+    }
+}
+
+#[tokio::test]
+async fn millisecond_span_edges_select_whole_base_bars_by_start() {
+    let start = (open() + 1).to_string();
+    let end = (open() + 2 * MIN + 1).to_string();
+    let selected = candles(&[("start", &start), ("end", &end), ("tick_round", "false")]).await;
+    assert_eq!(
+        selected.iter().map(|c| c.t).collect::<Vec<_>>(),
+        [open() + MIN, open() + 2 * MIN]
+    );
+    let bucket = candles(&[
+        ("start", &start),
+        ("end", &end),
+        ("tick_round", "false"),
+        ("interval", "5m"),
+    ])
+    .await;
+    assert_eq!(bucket.len(), 1);
+    assert_eq!(bucket[0].t, open());
+    assert_aggregation(&selected, &bucket, 5);
+}
+
+#[tokio::test]
+async fn daily_vix_exact_latest_inclusive_and_stale_via_candles() {
+    let s = open();
+    let day = 24 * 60 * MIN;
+    let app = app_with_bars(
+        Config::default(),
+        &[s, s + MIN, s + day, s + day + MIN],
+        &[(s - day, 19), (s, 23)],
+    );
+    for t in [s, s + MIN, s + day, s + day + MIN] {
+        let start = t.to_string();
+        let end = (t + MIN).to_string();
+        let stale = t > s + day;
+        let body = request_json(
+            app.clone(),
+            &query(&[
+                ("start", &start),
+                ("end", &end),
+                ("vol_method", "vix-raw"),
+                ("greeks", "true"),
+                ("skew", "false"),
+            ]),
+            if stale {
+                StatusCode::UNPROCESSABLE_ENTITY
+            } else {
+                StatusCode::OK
+            },
+        )
+        .await;
+        if stale {
+            assert_eq!(body["error"]["code"], "missing_vix");
+            assert!(body["error"]["message"].as_str().unwrap().contains(&start));
+        } else {
+            assert_eq!(body["candles"][0]["t"], t);
+            assert_eq!(body["candles"][0]["iv"], 0.23);
+        }
+    }
+}
+
+#[tokio::test]
+async fn am_expiry_excludes_bars_at_settlement_and_later_that_session() {
+    let s = ts("2024-03-15T09:30:00-04:00");
+    let app = app_with_bars(Config::default(), &[s, s + MIN], &[]);
+    let start = s.to_string();
+    let end = (s + 2 * MIN).to_string();
+    for (settlement, count) in [("am", 0), ("pm", 2)] {
+        let body = request_json(
+            app.clone(),
+            &query(&[
+                ("start", &start),
+                ("end", &end),
+                ("settlement", settlement),
+                ("vol_method", "fixed"),
+                ("iv", "0.25"),
+            ]),
+            StatusCode::OK,
+        )
+        .await;
+        assert_eq!(body["candles"].as_array().unwrap().len(), count);
+        if settlement == "am" {
+            assert_eq!(body["meta"]["expiry_ms"], s);
+        }
     }
 }

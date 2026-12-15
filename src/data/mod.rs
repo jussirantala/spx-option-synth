@@ -1,7 +1,7 @@
 use chrono::{DateTime, NaiveDate, TimeZone};
 use chrono_tz::America::New_York;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, fs::File, io, path::Path};
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Bar {
@@ -90,8 +90,16 @@ pub struct MarketData {
     coverage: Coverage,
     pub dropped_spx_rows: usize,
 }
-fn candles(path: &Path) -> Result<Series, DataError> {
-    let mut reader = csv::Reader::from_path(path).map_err(|e| error(path, 0, e))?;
+fn optional_file(path: &Path) -> Result<Option<File>, DataError> {
+    match File::open(path) {
+        Ok(file) => Ok(Some(file)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(error(path, 0, e)),
+    }
+}
+
+fn candles(path: &Path, file: File) -> Result<Vec<(Bar, u64)>, DataError> {
+    let mut reader = csv::Reader::from_reader(file);
     if reader
         .headers()
         .map_err(|e| error(path, 1, e))?
@@ -123,10 +131,10 @@ fn candles(path: &Path) -> Result<Series, DataError> {
             return Err(error(path, pair[1].1, "duplicate timestamp"));
         }
     }
-    Ok(rows.into_iter().map(|(b, _)| b).collect())
+    Ok(rows)
 }
-fn yields(path: &Path, treasury: bool) -> Result<YieldTable, DataError> {
-    let mut reader = csv::Reader::from_path(path).map_err(|e| error(path, 0, e))?;
+fn yields(path: &Path, file: File, treasury: bool) -> Result<YieldTable, DataError> {
+    let mut reader = csv::Reader::from_reader(file);
     let expected = if treasury { "yield_percent" } else { "yield" };
     if reader
         .headers()
@@ -161,13 +169,13 @@ fn yields(path: &Path, treasury: bool) -> Result<YieldTable, DataError> {
 impl MarketData {
     pub fn load(dir: &Path, cfg: &DataConfig) -> Result<MarketData, DataError> {
         let path = dir.join("spx.csv");
-        let mut spx = candles(&path)?;
+        let mut rows = candles(&path, File::open(&path).map_err(|e| error(&path, 0, e))?)?;
         let mut gaps = BTreeMap::<i64, usize>::new();
         let inside = |b: &Bar| {
             let s = rth_session(b.timestamp).unwrap();
             b.timestamp >= s.open_ms && b.timestamp < s.close_ms
         };
-        let eligible: Vec<_> = spx.iter().filter(|b| inside(b)).collect();
+        let eligible: Vec<_> = rows.iter().map(|(b, _)| b).filter(|b| inside(b)).collect();
         for pair in eligible.windows(2) {
             if rth_session(pair[0].timestamp).unwrap().open_ms
                 == rth_session(pair[1].timestamp).unwrap().open_ms
@@ -193,42 +201,56 @@ impl MarketData {
                 "durations must be positive (staleness may be zero)",
             ));
         }
-        let before = spx.len();
-        spx.retain(|b| {
+        let before = rows.len();
+        rows.retain(|(b, _)| {
             inside(b)
                 && b.timestamp
                     .checked_add(step)
                     .is_some_and(|end| end <= rth_session(b.timestamp).unwrap().close_ms)
         });
-        let dropped = before - spx.len();
+        let dropped = before - rows.len();
+        let mut spx = Series::with_capacity(rows.len());
+        for (bar, line) in rows {
+            let session = rth_session(bar.timestamp).unwrap();
+            if (bar.timestamp - session.open_ms) % step != 0 {
+                return Err(error(
+                    &path,
+                    line,
+                    "SPX bar start is not on the session grid",
+                ));
+            }
+            spx.push(bar);
+        }
         tracing::info!(file = %path.display(), dropped, "dropped SPX rows outside RTH");
         let vp = dir.join("vix.csv");
         let tp = dir.join("treasury.csv");
         let dp = dir.join("dividends.csv");
-        let vix = if vp.exists() { candles(&vp)? } else { vec![] };
-        let treasury = if tp.exists() {
-            yields(&tp, true)?
-        } else {
-            YieldTable::new()
-        };
-        let dividends = if dp.exists() {
-            yields(&dp, false)?
-        } else {
-            YieldTable::new()
-        };
+        let vix = optional_file(&vp)?
+            .map(|file| candles(&vp, file))
+            .transpose()?;
+        let treasury = optional_file(&tp)?
+            .map(|file| yields(&tp, file, true))
+            .transpose()?;
+        let dividends = optional_file(&dp)?
+            .map(|file| yields(&dp, file, false))
+            .transpose()?;
         let coverage = Coverage {
             spx_first_ts: spx.first().map(|b| b.timestamp),
             spx_last_ts: spx.last().map(|b| b.timestamp),
             base_step_ms: step,
-            vix_loaded: vp.exists(),
-            treasury_loaded: tp.exists(),
-            dividends_loaded: dp.exists(),
+            vix_loaded: vix.is_some(),
+            treasury_loaded: treasury.is_some(),
+            dividends_loaded: dividends.is_some(),
         };
         Ok(Self {
             spx,
-            vix,
-            treasury,
-            dividends,
+            vix: vix
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(b, _)| b)
+                .collect(),
+            treasury: treasury.unwrap_or_default(),
+            dividends: dividends.unwrap_or_default(),
             cfg: cfg.clone(),
             coverage,
             dropped_spx_rows: dropped,

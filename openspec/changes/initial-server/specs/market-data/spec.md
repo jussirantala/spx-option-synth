@@ -32,6 +32,10 @@ The system SHALL detect the SPX base step as the most common in-session gap betw
 - **WHEN** spx.csv has 5-minute bars
 - **THEN** the base step is 5 minutes
 
+#### Scenario: Off-grid SPX bar
+- **WHEN** an SPX bar lies fully inside RTH but its start is not a multiple of the base step from session open
+- **THEN** startup fails naming `spx.csv` and the source line
+
 ### Requirement: As-of lookups
 The system SHALL use the VIX bar close with the same start timestamp, else the latest earlier VIX bar within vix_max_staleness (default 1 day); and the rate and dividend yield of the UTC date, else the latest earlier date within max_lookback_days (default 7), else the config defaults (rate 0.04, dividend 0.015). Treasury yields in percent SHALL be converted with ln(1 + y/100).
 
