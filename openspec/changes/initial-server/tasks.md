@@ -1,6 +1,6 @@
 ## 1. Scaffold
 
-- [ ] 1.1 `cargo init --lib` + `src/main.rs` binary `spx-option-synth`; edition 2024; `rust-toolchain.toml` (stable, rustfmt, clippy); `.gitignore` (target/, data/, *.local.toml); `.gitattributes` with `* text=auto eol=lf`
+- [x] 1.1 `cargo init --lib` + `src/main.rs` binary `spx-option-synth`; edition 2024; stable toolchain (CI via dtolnay/rust-toolchain; local toolchain file omitted by approved direction to preserve working GNU host); `.gitignore` (target/, data/, *.local.toml); `.gitattributes` with `* text=auto eol=lf`
 - [ ] 1.2 LICENSE-MIT, LICENSE-APACHE (copyright Jussi Rantala), `Cargo.toml` `license = "MIT OR Apache-2.0"`, repository URL
 - [ ] 1.3 `.githooks/pre-commit` (fmt --check, clippy --all-targets -D warnings, test) and CONTRIBUTING.md explaining `git config core.hooksPath .githooks`
 - [ ] 1.4 `.github/pull_request_template.md`, `.github/CODEOWNERS` (`* @jussirantala`)
@@ -8,13 +8,13 @@
 
 ## 2. Pricing core (types first)
 
-- [ ] 2.1 Types: `Right`, `Settlement`, `VolMethod`, `PricingInputs`, `Greeks`, `ModelConfig` (all knobs from design.md, serde, defaults = option-bot values)
-- [ ] 2.2 `pricing`: erfc / normal CDF / PDF, BSM price, greeks
-- [ ] 2.3 `expiry`: settlement instant (chrono-tz America/New_York), time to maturity with floor
-- [ ] 2.4 `volatility`: the four methods, skew with configurable buckets and tables, min_volatility floor
-- [ ] 2.5 Tick rounding
-- [ ] 2.6 Unit tests for every scenario in `specs/option-pricing`, plus proptest: put-call parity, call price increasing in S and in sigma, put decreasing in S, greeks vs finite differences
-- [ ] 2.7 Commit: "pricing core"
+- [x] 2.1 Types: `Right`, `Settlement`, `VolMethod`, `PricingInputs`, `Greeks`, `ModelConfig` (all knobs from design.md, serde, defaults = option-bot values)
+- [x] 2.2 `pricing`: erfc / normal CDF / PDF, BSM price, greeks
+- [x] 2.3 `expiry`: settlement instant (chrono-tz America/New_York), time to maturity with floor
+- [x] 2.4 `volatility`: the four methods, skew with configurable buckets and tables, min_volatility floor
+- [x] 2.5 Tick rounding
+- [x] 2.6 Unit tests for every scenario in `specs/option-pricing`, plus proptest: put-call parity, call price increasing in S and in sigma, put decreasing in S, greeks vs finite differences
+- [x] 2.7 Commit: "pricing core"
 
 ## 3. Market data
 
