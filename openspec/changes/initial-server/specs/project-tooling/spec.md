@@ -35,6 +35,53 @@ The repo SHALL run fmt, clippy and tests in GitHub Actions on every push and pul
 - **WHEN** a pull request is opened against main
 - **THEN** the CI checks run and must pass before merge
 
+### Requirement: Agent instructions
+The repo SHALL have an AGENTS.md for AI coding agents (project purpose, layout, build/test/lint commands, OpenSpec workflow, conventional commits, no market data, SPX only, theoretical-price disclaimer, how to keep docs in sync with code) and a CLAUDE.md whose content imports it with the line @AGENTS.md.
+
+#### Scenario: Claude Code session
+- **WHEN** Claude Code opens the repo
+- **THEN** CLAUDE.md loads AGENTS.md through @AGENTS.md and contains no duplicated rules
+
+### Requirement: Conventional commits
+Every commit on main SHALL follow Conventional Commits 1.0 (type(scope)!: subject, types feat, fix, docs, test, refactor, perf, build, ci, chore, revert, style), enforced locally by a .githooks/commit-msg hook and in CI by a job that checks every commit of a pull request (merge commits and fixup! / squash! excepted locally only).
+
+#### Scenario: Bad message
+- **WHEN** a commit message is "market data" with the hooks enabled
+- **THEN** the commit is rejected with an example of a valid message
+
+#### Scenario: Good message
+- **WHEN** a commit message is "feat(data): load VIX as-of"
+- **THEN** the commit is accepted
+
+### Requirement: Ignore rules
+The .gitignore SHALL ignore build output (/target/), the built docs (docs/book/), user data and local config (/data/, /config.toml, *.local.toml), env files (.env, .env.*), editor and OS files, and all *.csv and *.parquet files except under tests/fixtures/, while Cargo.lock and config.example.toml stay tracked.
+
+#### Scenario: Accidental data file
+- **WHEN** a user copies spx.csv into the repo root or data/
+- **THEN** git status does not show it
+
+### Requirement: Runtime configuration without rebuilding
+The released binary SHALL be fully configurable at runtime: every model, data and API setting from a TOML file (--config), the CLI flags also readable from environment variables SPX_SYNTH_DATA_DIR, SPX_SYNTH_CONFIG, SPX_SYNTH_BIND and SPX_SYNTH_LOG (CLI wins over env), and a print-config subcommand that prints the complete default configuration as valid TOML.
+
+#### Scenario: Docker without flags
+- **WHEN** the container is started with SPX_SYNTH_DATA_DIR=/data and SPX_SYNTH_BIND=0.0.0.0:8080 and no flags
+- **THEN** the server loads /data and listens on 0.0.0.0:8080
+
+#### Scenario: Default config round trip
+- **WHEN** the output of print-config is saved and passed back with --config
+- **THEN** the server starts with the same settings as with no config file
+
+### Requirement: GitHub Releases
+The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*, fails if the tag does not equal the Cargo.toml version, builds release binaries for x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-apple-darwin, aarch64-apple-darwin and x86_64-pc-windows-msvc, packages each with README, licenses and config.example.toml (tar.gz, zip on Windows), and publishes them with SHA-256 checksums to a GitHub Release with generated notes.
+
+#### Scenario: Tag push
+- **WHEN** tag v0.1.0 is pushed and Cargo.toml has version 0.1.0
+- **THEN** a GitHub Release v0.1.0 appears with five archives and a checksums file
+
+#### Scenario: Version mismatch
+- **WHEN** tag v0.2.0 is pushed but Cargo.toml says 0.1.0
+- **THEN** the workflow fails before building and no release is created
+
 ### Requirement: Branch protection
 main SHALL require pull requests and passing CI checks, forbid force pushes and deletion, and allow the admin to bypass review.
 
