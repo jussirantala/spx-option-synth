@@ -1,8 +1,7 @@
 # Pricing model
 
-This page documents the pricing, volatility and candle rules. The model is a port of the ta-quant option-bot
-theoretical pricing model; where this project deliberately differs from option-bot, that is stated
-explicitly (see also [Limitations](./limitations.md)).
+This page documents the pricing, volatility and candle rules of the theoretical pricing model
+(see also [Limitations](./limitations.md)).
 
 All math below is plain-text/code notation: `ln` is the natural logarithm, `e^x` the exponential,
 `Φ` the standard normal CDF, `√` the square root.
@@ -60,12 +59,11 @@ t = max( (expiry_ms - ts_ms) / (365.25 * 86_400_000), min_ttm_years )
   - Daylight saving is handled with a real timezone database. PM settlement is 20:00 UTC during
     EDT and 21:00 UTC during EST; e.g. 2024-03-15 PM settles at
     `2024-03-15T20:00:00Z`, and 2024-01-19 AM at `2024-01-19T14:30:00Z`.
-- `min_ttm_years` defaults to `0.0001` (the option-bot value) and floors `t`; a timestamp at or
+- `min_ttm_years` defaults to `0.0001` and floors `t`; a timestamp at or
   after the settlement instant therefore yields exactly the floor.
 - Time to maturity uses 365.25-day years; theta uses the separate `÷365` reporting convention.
 
-**Difference from option-bot:** option-bot uses 23:59:59 local time on the expiration date; this
-server uses 16:00 ET PM or 09:30 ET AM settlement instead and applies a configurable
+This server uses 16:00 ET PM or 09:30 ET AM settlement and applies a configurable
 `min_volatility` floor (default 0.01). These are model conventions, not a contract-specific
 holiday or early-close calendar.
 
@@ -98,8 +96,6 @@ Worked examples (from the spec's tests, `B = 30`):
 
 For covered SPX bars, VIX-based requests fail with HTTP 422 when no usable VIX bar is available.
 To price without VIX, explicitly set `vol_method=fixed&iv=0.25`; fixed mode is never automatic.
-Option-bot hard-codes 30 in both the square-root and weight. With `B=30`, this server reproduces
-option-bot’s blend formula exactly, not the full pricing pipeline.
 
 ## Moneyness skew
 
@@ -121,7 +117,7 @@ d <= 1   -> dte0 bucket
 d > 90   -> dte91plus bucket
 ```
 
-Default beta tables (option-bot values):
+Default beta tables:
 
 | Bucket | `beta_put` | `beta_call` |
 | --- | --- | --- |
@@ -137,7 +133,7 @@ The bucket edges (1, 7, 30, 90) and the beta tables are configurable (`model.buc
 sigma_adj = max( sigma * f, min_volatility )
 ```
 
-with `min_volatility` default `0.01`, a deliberate difference from option-bot. The floor exists because a deep OTM call can drive
+with `min_volatility` default `0.01`. The floor exists because a deep OTM call can drive
 `1 - beta_call*(m - 1)` to zero or below; without the floor the model would produce nonsense.
 Example: a put with `K/S = 0.9` and 15 days to expiry gets `f = 1 + 0.5*0.1 = 1.05` (dte30 bucket).
 ATM/ITM options (`m >= 1` for puts, `m <= 1` for calls) get `f = 1`. Skew can be disabled in
@@ -155,7 +151,7 @@ From `dividends.csv` (`date,yield`, decimal) the value is used directly as the c
 
 Lookup by the **UTC calendar date** of the timestamp; if missing, walk back up to
 `max_lookback_days` (default 7) days to the latest earlier date; otherwise use the config defaults
-`r = 0.04` and `q = 0.015` (the option-bot defaults). `rate` and `div_yield` request parameters
+`r = 0.04` and `q = 0.015`. `rate` and `div_yield` request parameters
 override both for a single request.
 
 ## VIX lookup
@@ -164,7 +160,7 @@ For each SPX bar the server uses the VIX bar with the **same start timestamp**; 
 the most recent earlier VIX bar within `vix_max_staleness` (default 1 day — so daily VIX files
 work against minute SPX data). If no VIX bar exists within that window, a VIX-based request
 covering that bar fails with HTTP 422 naming the timestamp. The VIX bar's **close** is used for
-the whole bar (as option-bot does; see the look-ahead note in [Limitations](./limitations.md)).
+the whole bar (see the look-ahead note in [Limitations](./limitations.md)).
 
 ## Candle construction from four price points
 

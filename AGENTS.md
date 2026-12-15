@@ -9,8 +9,8 @@ they are project law, not suggestions.
 (`jussirantala/spx-option-synth`) that generates **synthetic, theoretical**
 SPX option OHLC candles. It prices European options with
 Black-Scholes-Merton and derives volatility from user-provided VIX data
-(raw, DTE interpolation, DTE blend, or fixed IV), with a moneyness skew
-model ported from the ta-quant option-bot.
+(raw, DTE interpolation, DTE blend, or fixed IV), with a configurable
+moneyness skew model.
 
 What it is **not** — never let an agent drift past these:
 

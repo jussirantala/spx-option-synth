@@ -24,9 +24,9 @@ differ substantially from market quotes, especially deep out of the money and ne
 - **365.25-day years** for maturity (theta uses ÷365); no business-day calendar for expiry counting.
 - **Settlement-time conventions:** 16:00 ET (PM) or 09:30 ET (AM, third Fridays only). Expirations
   on other weekly/monthly variants are handled by the same rule, not by contract-specific rules.
-  Unlike option-bot’s 23:59:59 local expiry, this server uses these settlement times and adds a
-  configurable `min_volatility` floor (default 0.01). These are model conventions, not a
-  contract-specific holiday or early-close calendar.
+  This server uses these settlement times and adds a configurable `min_volatility` floor
+  (default 0.01). These are model conventions, not a contract-specific holiday or
+  early-close calendar.
 - **Single underlying: SPX.** No other symbols, no options on other products.
 
 ## Data
