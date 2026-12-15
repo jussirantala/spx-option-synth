@@ -7,6 +7,8 @@ description = "Synthetic SPX option candles using Black-Scholes-Merton and VIX v
 license = "MIT OR Apache-2.0"
 
 [dependencies]
+axum = "0.8"
+utoipa-swagger-ui = { version = "9", features = ["axum", "vendored"] }
 utoipa = { version = "5", features = ["chrono"] }
 toml = "0.9"
 csv = "1"

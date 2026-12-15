@@ -1,3 +1,4 @@
+pub mod api;
 pub mod candles;
 pub mod config;
 pub mod data;
