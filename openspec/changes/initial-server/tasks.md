@@ -46,7 +46,7 @@
 - [x] 5.7 `.githooks/commit-msg` enforcing Conventional Commits; CI job `commits` checking every PR commit; CONTRIBUTING.md and the PR template mention it
 - [x] 5.8 Final `.gitignore` per the "Ignore rules" requirement; verify with `git check-ignore`
 - [x] 5.10 `.github/workflows/release.yml` per the "GitHub Releases" requirement; docs page `docs/src/releases.md` (download, verify checksum, run, how maintainers cut a release)
-- [ ] 5.9 Before the first push, rewrite the unpushed history so every commit on main is a conventional commit
+- [x] 5.9 Before the first push, rewrite the unpushed history so every commit on main is a conventional commit
 
 ## 6. Publish (after the code review is clean)
 
