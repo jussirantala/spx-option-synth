@@ -31,6 +31,7 @@
 - [ ] 4.2 Base-bar pricing (4 points, max/min) and session-aligned aggregation; interval parser
 - [ ] 4.3 axum router builder taking shared state; `/v1/candles` (JSON + CSV), `/v1/data`, `/healthz`, `/openapi.json`, `/docs` (utoipa)
 - [ ] 4.4 `config` (TOML, every key optional), `config.example.toml` documenting all keys and defaults; CLI (`--data-dir`, `--config`, `--bind`); tracing logs
+- [ ] 4.4a CLI flags also from env (`SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`, `SPX_SYNTH_BIND`, `SPX_SYNTH_LOG`; clap `env` feature), `print-config` subcommand printing the full default config as TOML; tests for the round trip and env handling
 - [ ] 4.5 Integration tests (`tests/api.rs`, in-process via `tower::ServiceExt::oneshot`) for every scenario in `specs/candle-api`, plus a proptest on the OHLC invariant and the 1m→5m aggregation consistency
 - [ ] 4.6 Commit: "candles api"
 
@@ -41,6 +42,11 @@
 - [ ] 5.3 `.github/workflows/ci.yml` (ubuntu: fmt, clippy -D warnings, test; job names stable: `fmt`, `clippy`, `test`), `.github/workflows/docs.yml` (mdBook build + deploy to Pages on push to main)
 - [ ] 5.4 Multi-stage Dockerfile (data dir mounted as a volume) and `.dockerignore`
 - [ ] 5.5 Commit: "docs ci docker"
+- [ ] 5.6 AGENTS.md (purpose, layout, commands, OpenSpec workflow, conventional commits, no market data, SPX only, disclaimer, keep docs in sync) and CLAUDE.md containing `@AGENTS.md`
+- [ ] 5.7 `.githooks/commit-msg` enforcing Conventional Commits; CI job `commits` checking every PR commit; CONTRIBUTING.md and the PR template mention it
+- [ ] 5.8 Final `.gitignore` per the "Ignore rules" requirement; verify with `git check-ignore`
+- [ ] 5.10 `.github/workflows/release.yml` per the "GitHub Releases" requirement; docs page `docs/src/releases.md` (download, verify checksum, run, how maintainers cut a release)
+- [ ] 5.9 Before the first push, rewrite the unpushed history so every commit on main is a conventional commit
 
 ## 6. Publish (after the code review is clean)
 
