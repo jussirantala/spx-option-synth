@@ -36,7 +36,14 @@ fn load_config(path: Option<PathBuf>) -> Result<Config, Box<dyn Error + Send + S
     let explicit = path.is_some();
     let path = path.unwrap_or_else(|| PathBuf::from("config.toml"));
     match fs::read_to_string(&path) {
-        Ok(text) => toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()).into()),
+        Ok(text) => {
+            let config: Config =
+                toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+            config
+                .validate()
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            Ok(config)
+        }
         Err(e) if !explicit && e.kind() == io::ErrorKind::NotFound => Ok(Config::default()),
         Err(e) => Err(format!("{}: {e}", path.display()).into()),
     }

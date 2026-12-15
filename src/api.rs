@@ -132,18 +132,31 @@ fn parse_request(query: HashMap<String, String>) -> Result<CandleRequest, ApiErr
 )]
 async fn candle_handler(
     State(state): State<AppState>,
-    query: Result<Query<HashMap<String, String>>, QueryRejection>,
+    query: Result<Query<Vec<(String, String)>>, QueryRejection>,
 ) -> Result<Response, ApiError> {
     let Query(query) = query.map_err(|_| ApiError::InvalidParameter("query"))?;
-    let request = parse_request(query)?;
-    let format = request.format;
-    let response = build_candles(&state.data, &state.config.model, &state.config.api, request)?;
-    match format {
-        CandleFormat::Json => Ok(Json(response).into_response()),
-        CandleFormat::Csv => {
-            Ok(([(header::CONTENT_TYPE, "text/csv")], csv(response)?).into_response())
+    let mut params = HashMap::with_capacity(query.len());
+    for (key, value) in query {
+        if params.insert(key, value).is_some() {
+            return Err(ApiError::InvalidParameter("query"));
         }
     }
+    let request = parse_request(params)?;
+    tokio::task::spawn_blocking(move || {
+        let format = request.format;
+        let response = build_candles(&state.data, &state.config.model, &state.config.api, request)?;
+        match format {
+            CandleFormat::Json => Ok(Json(response).into_response()),
+            CandleFormat::Csv => {
+                Ok(([(header::CONTENT_TYPE, "text/csv")], csv(response)?).into_response())
+            }
+        }
+    })
+    .await
+    .map_err(|e| {
+        tracing::error!(error = %e, "candle task failed");
+        ApiError::Internal
+    })?
 }
 
 fn csv(response: CandleResponse) -> Result<Vec<u8>, ApiError> {
@@ -159,13 +172,7 @@ fn csv(response: CandleResponse) -> Result<Vec<u8>, ApiError> {
             writer.write_record(["t", "o", "h", "l", "c"])?;
         }
         for c in response.candles {
-            if let Some(g) = c.greeks {
-                writer.serialize((
-                    c.t, c.o, c.h, c.l, c.c, g.delta, g.gamma, g.theta, g.vega, g.iv,
-                ))?;
-            } else {
-                writer.serialize((c.t, c.o, c.h, c.l, c.c))?;
-            }
+            writer.serialize(c)?;
         }
         Ok(writer.into_inner().map_err(|e| e.into_error())?)
     };

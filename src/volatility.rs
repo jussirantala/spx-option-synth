@@ -28,15 +28,8 @@ pub fn base_volatility(
         VolMethod::Fixed => unreachable!(),
     })
 }
-pub fn skew_factor(
-    right: Right,
-    spot: f64,
-    strike: f64,
-    days: f64,
-    enabled: bool,
-    config: &ModelConfig,
-) -> f64 {
-    if !enabled || !config.skew_enabled {
+pub fn skew_factor(right: Right, spot: f64, strike: f64, days: f64, config: &ModelConfig) -> f64 {
+    if !config.skew_enabled {
         return 1.0;
     }
     let bucket = config

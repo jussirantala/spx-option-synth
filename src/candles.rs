@@ -1,11 +1,11 @@
 use crate::{
-    config::ApiConfig,
+    config::{ApiConfig, positive_cents},
     data::{Bar, MarketData, rth_session},
     expiry::{is_third_friday, settlement_instant, time_to_maturity},
     pricing::{bsm_price, greeks, round_to_tick},
     types::{
-        ApiError, Candle, CandleGreeks, CandleMeta, CandleRequest, CandleResponse, ModelConfig,
-        PricingInputs, Settlement, VolMethod,
+        ApiError, Candle, CandleMeta, CandleRequest, CandleResponse, ModelConfig, PricingInputs,
+        Settlement, VolMethod,
     },
     volatility::{VolatilityError, adjusted_volatility, base_volatility, skew_factor},
 };
@@ -71,14 +71,7 @@ fn price_bar(
         VolatilityError::MissingIv => ApiError::MissingIv,
         VolatilityError::MissingVix => ApiError::MissingVix(t0),
     })?;
-    let factor = skew_factor(
-        req.right,
-        bar.open,
-        req.strike,
-        open_ttm * 365.25,
-        true,
-        model,
-    );
+    let factor = skew_factor(req.right, bar.open, req.strike, open_ttm * 365.25, model);
     let inputs = PricingInputs {
         spot: bar.open,
         strike: req.strike,
@@ -93,6 +86,9 @@ fn price_bar(
         ttm_years: ttm(ts),
         ..inputs
     };
+    if !inputs.volatility.is_finite() {
+        return Err(ApiError::Internal);
+    }
     let close = at(bar.close, t0 + step);
     let o = bsm_price(&inputs);
     let c = bsm_price(&close);
@@ -109,13 +105,7 @@ fn price_bar(
         {
             return Err(ApiError::Internal);
         }
-        Some(CandleGreeks {
-            delta: g.delta,
-            gamma: g.gamma,
-            theta: g.theta,
-            vega: g.vega,
-            iv: g.volatility,
-        })
+        Some(g)
     } else {
         None
     };
@@ -125,7 +115,11 @@ fn price_bar(
         h: o.max(c).max(hi).max(lo),
         l: o.min(c).min(hi).min(lo),
         c,
-        greeks,
+        delta: greeks.map(|g| g.delta),
+        gamma: greeks.map(|g| g.gamma),
+        theta: greeks.map(|g| g.theta),
+        vega: greeks.map(|g| g.vega),
+        iv: greeks.map(|g| g.volatility),
     })
 }
 
@@ -135,11 +129,12 @@ pub fn build_candles(
     api: &ApiConfig,
     request: CandleRequest,
 ) -> Result<CandleResponse, ApiError> {
-    let steps = request.strike / api.strike_step;
-    if !steps.is_finite()
-        || steps.round() < 1.0
-        || (steps - steps.round()).abs() > 2.0 * f64::EPSILON * steps
-    {
+    if request.strike > 100_000.0 {
+        return Err(ApiError::InvalidParameter("strike"));
+    }
+    let strike = positive_cents(request.strike).ok_or(ApiError::InvalidStrike)?;
+    let step = positive_cents(api.strike_step).ok_or(ApiError::Internal)?;
+    if strike % step != 0 {
         return Err(ApiError::InvalidStrike);
     }
     if !(0..=9999).contains(&request.expiration.year()) {
@@ -151,11 +146,14 @@ pub fn build_candles(
     if request.start >= request.end {
         return Err(ApiError::InvalidSpan);
     }
-    if request.iv.is_some_and(|iv| !iv.is_finite() || iv <= 0.0) {
+    if request.iv.is_some_and(|iv| !(iv > 0.0 && iv <= 5.0)) {
         return Err(ApiError::InvalidParameter("iv"));
     }
-    for (name, value) in [("rate", request.rate), ("div_yield", request.div_yield)] {
-        if value.is_some_and(|v| !v.is_finite()) {
+    for (name, value, range) in [
+        ("rate", request.rate, -0.1..=0.5),
+        ("div_yield", request.div_yield, 0.0..=0.2),
+    ] {
+        if value.is_some_and(|v| !range.contains(&v)) {
             return Err(ApiError::InvalidParameter(name));
         }
     }
@@ -171,19 +169,35 @@ pub fn build_candles(
     }
 
     let bars = data.spx_bars_in(request.start, request.end.min(expiry_ms));
-    let mut candles = Vec::<Candle>::new();
+    if bars.len() > api.max_base_bars {
+        return Err(ApiError::TooMuchWork {
+            count: bars.len(),
+            limit: api.max_base_bars,
+        });
+    }
+    let mut bucket_count = 0;
+    let mut previous = None;
+    for bar in bars {
+        let bucket = interval.bucket_start(bar.timestamp);
+        if previous != Some(bucket) {
+            bucket_count += 1;
+            if bucket_count > api.max_candles {
+                return Err(ApiError::TooManyCandles(api.max_candles));
+            }
+            previous = Some(bucket);
+        }
+    }
+    let mut candles = Vec::<Candle>::with_capacity(bucket_count);
     for bar in bars {
         let t = interval.bucket_start(bar.timestamp);
-        let same_bucket = candles.last().is_some_and(|last| last.t == t);
-        if !same_bucket && candles.len() >= api.max_candles {
-            return Err(ApiError::TooManyCandles(api.max_candles));
-        }
         let priced = price_bar(data, bar, &request, &model, expiry_ms, t)?;
         if let Some(last) = candles.last_mut().filter(|last| last.t == t) {
-            last.h = last.h.max(priced.h);
-            last.l = last.l.min(priced.l);
-            last.c = priced.c;
-            last.greeks = priced.greeks;
+            *last = Candle {
+                o: last.o,
+                h: last.h.max(priced.h),
+                l: last.l.min(priced.l),
+                ..priced
+            };
         } else {
             candles.push(priced);
         }

@@ -108,23 +108,27 @@ pub struct CandleRequest {
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, utoipa::ToSchema)]
-pub struct CandleGreeks {
-    pub delta: f64,
-    pub gamma: f64,
-    pub theta: f64,
-    pub vega: f64,
-    pub iv: f64,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, utoipa::ToSchema)]
 pub struct Candle {
     pub t: i64,
     pub o: f64,
     pub h: f64,
     pub l: f64,
     pub c: f64,
-    #[serde(flatten, skip_serializing_if = "Option::is_none")]
-    pub greeks: Option<CandleGreeks>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = f64)]
+    pub delta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = f64)]
+    pub gamma: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = f64)]
+    pub theta: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = f64)]
+    pub vega: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = f64)]
+    pub iv: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
@@ -157,6 +161,8 @@ pub enum ApiError {
     InvalidInterval,
     #[error("request exceeds the configured maximum of {0} candles")]
     TooManyCandles(usize),
+    #[error("request selects {count} base bars, exceeding the configured limit of {limit}")]
+    TooMuchWork { count: usize, limit: usize },
     #[error("invalid query parameter: {0}")]
     InvalidParameter(&'static str),
     #[error("fixed volatility requires iv")]
@@ -179,6 +185,7 @@ impl ApiError {
             Self::InvalidSpan => "invalid_span",
             Self::InvalidInterval => "invalid_interval",
             Self::TooManyCandles(_) => "too_many_candles",
+            Self::TooMuchWork { .. } => "too_much_work",
             Self::InvalidParameter(_) => "invalid_parameter",
             Self::MissingIv => "missing_iv",
             Self::MissingVix(_) => "missing_vix",

@@ -166,7 +166,6 @@ async fn greeks_are_at_last_base_bar_close_with_open_iv() {
         bar.open,
         4725.0,
         open_ttm * 365.25,
-        true,
         &config.model,
     );
     let expected = greeks(&PricingInputs {
@@ -567,4 +566,175 @@ async fn daily_interval_uses_the_session_without_divisibility_check() {
     .await;
     assert_eq!(body["candles"].as_array().unwrap().len(), 1);
     assert_eq!(body["candles"][0]["t"], open());
+}
+
+#[tokio::test]
+async fn work_limits_precede_pricing() {
+    // No VIX matches this span at zero staleness: pricing would return 422.
+    let mut config = Config::default();
+    config.data.vix_max_staleness = 0;
+    config.api.max_base_bars = 2;
+    let start = (open() + MIN).to_string();
+    let body = request_json(
+        app_with("daily", config.clone()),
+        &query(&[("start", &start), ("interval", "1d")]),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(body["error"]["code"], "too_much_work");
+    assert_eq!(
+        body["error"]["message"],
+        "request selects 4 base bars, exceeding the configured limit of 2"
+    );
+    config.api.max_base_bars = 4;
+    config.api.max_candles = 1;
+    expect_error(
+        app_with("daily", config),
+        &[("start", &start)],
+        StatusCode::BAD_REQUEST,
+        "too_many_candles",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn candle_schema_matches_both_greeks_modes() {
+    let spec = request_json(app(), "/openapi.json", StatusCode::OK).await;
+    let candle = &spec["components"]["schemas"]["Candle"];
+    let required = candle["required"].as_array().unwrap();
+    let props = candle["properties"].as_object().unwrap();
+    assert!(candle.get("allOf").is_none() && candle.get("oneOf").is_none());
+    assert_eq!(required.len(), 5);
+    for key in ["t", "o", "h", "l", "c"] {
+        assert!(required.contains(&Value::from(key)) && props.contains_key(key));
+    }
+    for key in ["delta", "gamma", "theta", "vega", "iv"] {
+        assert_eq!(props[key]["type"], "number");
+        assert!(!required.contains(&Value::from(key)));
+    }
+    for (enabled, count) in [("false", 5), ("true", 10)] {
+        let response = candle_json(&[("greeks", enabled)]).await;
+        for row in response["candles"].as_array().unwrap() {
+            let row = row.as_object().unwrap();
+            assert_eq!(row.len(), count);
+            assert!(
+                row.iter()
+                    .all(|(key, value)| props.contains_key(key) && value.is_number())
+            );
+            assert!(
+                required
+                    .iter()
+                    .all(|key| row.contains_key(key.as_str().unwrap()))
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn numerical_override_bounds() {
+    for (key, accepted, rejected) in [
+        (
+            "iv",
+            &["0.0000001", "5"][..],
+            &["0", "5.000001", "inf", "NaN"][..],
+        ),
+        (
+            "rate",
+            &["-0.1", "0.5"],
+            &["-0.100001", "0.500001", "inf", "NaN"],
+        ),
+        (
+            "div_yield",
+            &["0", "0.2"],
+            &["-0.000001", "0.200001", "inf", "NaN"],
+        ),
+        ("strike", &["100000"], &["100000.01"]),
+    ] {
+        for val in accepted {
+            request_json(
+                app(),
+                &query(&[(key, val), ("greeks", "true")]),
+                StatusCode::OK,
+            )
+            .await;
+        }
+        for val in rejected {
+            let response =
+                request_json(app(), &query(&[(key, val)]), StatusCode::BAD_REQUEST).await;
+            assert_eq!(response["error"]["code"], "invalid_parameter");
+            assert_eq!(
+                response["error"]["message"],
+                format!("invalid query parameter: {key}")
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn strike_step_is_checked_in_integer_cents() {
+    let mut config = Config::default();
+    config.api.strike_step = 0.03;
+    let app = app_with("", config);
+    request_json(
+        app.clone(),
+        &query(&[("strike", "99999.99")]),
+        StatusCode::OK,
+    )
+    .await;
+    for strike in ["99999.98", "99999.989999999", "99999.990000001"] {
+        expect_error(
+            app.clone(),
+            &[("strike", strike)],
+            StatusCode::BAD_REQUEST,
+            "invalid_strike",
+        )
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn non_finite_pricing_returns_json_internal_error_even_for_csv() {
+    let mut config = Config::default();
+    config.data.max_lookback_days = 0;
+    config.data.default_dividend_yield = -f64::MAX;
+    expect_error(
+        app_with("daily", config),
+        &[
+            ("expiration", "2025-03-15"),
+            ("format", "csv"),
+            ("vol_method", "fixed"),
+            ("iv", "0.2"),
+        ],
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "internal_error",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn missing_or_duplicate_query_parameters_return_json_400() {
+    let full = query(&[]);
+    for field in ["strike", "expiration", "right", "start", "end", "interval"] {
+        let params = full
+            .split_once('?')
+            .unwrap()
+            .1
+            .split('&')
+            .filter(|pair| pair.split_once('=').unwrap().0 != field)
+            .collect::<Vec<_>>()
+            .join("&");
+        assert!(
+            request_json(
+                app(),
+                &format!("/v1/candles?{params}"),
+                StatusCode::BAD_REQUEST
+            )
+            .await["error"]["code"]
+                .is_string()
+        );
+    }
+    for extra in ["strike=4725", "strike=5000", "greeks=true&greeks=false"] {
+        let body = request_json(app(), &format!("{full}&{extra}"), StatusCode::BAD_REQUEST).await;
+        assert_eq!(body["error"]["code"], "invalid_parameter");
+    }
 }

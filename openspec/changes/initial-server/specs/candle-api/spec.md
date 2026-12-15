@@ -34,6 +34,22 @@ The system SHALL reject with HTTP 400 and a JSON error {error:{code,message}}: s
 - **WHEN** vol_method=fixed and iv is missing
 - **THEN** the response is 422 with code missing_iv
 
+#### Scenario: Oversized pricing work
+- **WHEN** more than `api.max_base_bars` (default 200000) SPX bars are selected
+- **THEN** the response is 400 with `too_much_work`, naming the count and limit
+
+#### Scenario: Oversized output
+- **WHEN** more than `api.max_candles` output buckets are selected
+- **THEN** the response is 400 with `too_many_candles` before pricing, as with the base-bar limit
+
+#### Scenario: Numerical request limits
+- **WHEN** a request supplies iv outside (0, 5], rate outside [-0.1, 0.5], div_yield outside [0, 0.2], or strike above 100000
+- **THEN** the response is 400 with `invalid_parameter` naming the field; strike increments are compared in integer cents
+
+#### Scenario: Non-finite results
+- **WHEN** a calculated price or requested greek is non-finite
+- **THEN** the response is JSON 500 with `internal_error`, including for CSV requests
+
 ### Requirement: Candle construction
 The system SHALL price each SPX base bar at its open (bar start), high and low (bar midpoint) and close (bar end), set the bar high and low to the max and min of these four values, and aggregate bars into buckets aligned to the 09:30 ET session open with the last bucket cut at session end, 1d being one bucket per session; candle t is the bucket start.
 

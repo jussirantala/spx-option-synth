@@ -62,12 +62,14 @@ pub fn normal_pdf(x: f64) -> f64 {
     (-0.5 * x * x).exp() / (2.0 * PI).sqrt()
 }
 fn terms(i: &PricingInputs) -> (f64, f64, f64, f64) {
-    let d1 = ((i.spot / i.strike).ln()
-        + (i.rate - i.dividend + 0.5 * i.volatility * i.volatility) * i.ttm_years)
-        / (i.volatility * i.ttm_years.sqrt());
+    let sqrt_t = i.ttm_years.sqrt();
+    let sigma_sqrt_t = i.volatility * sqrt_t;
+    let drift = (i.spot.ln() - i.strike.ln()) / sigma_sqrt_t
+        + ((i.rate - i.dividend) * sqrt_t) / i.volatility;
+    let half_sigma_sqrt_t = (0.5 * i.volatility) * sqrt_t;
     (
-        d1,
-        d1 - i.volatility * i.ttm_years.sqrt(),
+        drift + half_sigma_sqrt_t,
+        drift - half_sigma_sqrt_t,
         (-i.dividend * i.ttm_years).exp(),
         (-i.rate * i.ttm_years).exp(),
     )
@@ -93,12 +95,17 @@ pub fn greeks(i: &PricingInputs) -> Greeks {
         volatility: i.volatility,
     }
 }
-/// Half-away-from-zero, with a small ULP allowance at decimal half ticks.
+/// Half-away-from-zero at the decimal midpoint, without a relative tie bias.
 pub fn round_to_tick(price: f64) -> f64 {
-    let tick = if price < 3.0 { 0.05 } else { 0.10 };
-    let units = price / tick;
-    let rounded = (units.abs() + 0.5 + 4.0 * f64::EPSILON * units.abs())
-        .floor()
-        .copysign(units);
-    rounded * tick
+    let magnitude = price.abs();
+    // At and above 2^49, the float spacing (0.125) exceeds either tick.
+    if magnitude >= (1_u64 << 49) as f64 {
+        return price;
+    }
+    let ticks_per_point = if price < 3.0 { 20.0 } else { 10.0 };
+    let whole = magnitude.floor();
+    let lower = ((magnitude - whole) * ticks_per_point).floor();
+    let midpoint = whole + (lower + 0.5) / ticks_per_point;
+    let ticks = lower + if magnitude >= midpoint { 1.0 } else { 0.0 };
+    (whole + ticks / ticks_per_point).copysign(price)
 }

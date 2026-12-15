@@ -33,5 +33,7 @@ default_dividend_yield = 0.015
 [api]
 # Maximum output candles per request.
 max_candles = 100000
-# Strike increment in index points.
+# Maximum SPX base bars selected per request.
+max_base_bars = 200000
+# Strike increment in index points, in whole cents.
 strike_step = 5.0

@@ -89,39 +89,22 @@ fn volatility_methods_skew_and_rounding() {
         Err(VolatilityError::MissingIv)
     );
     near(base_volatility(None, Some(0.3), 0.1, &c).unwrap(), 0.3, 0.0);
-    near(
-        skew_factor(Right::Put, 100.0, 90.0, 15.0, true, &c),
-        1.05,
-        1e-15,
-    );
+    near(skew_factor(Right::Put, 100.0, 90.0, 15.0, &c), 1.05, 1e-15);
     for (right, k) in [
         (Right::Put, 100.0),
         (Right::Put, 110.0),
         (Right::Call, 100.0),
         (Right::Call, 90.0),
     ] {
-        near(skew_factor(right, 100.0, k, 15.0, true, &c), 1.0, 0.0);
+        near(skew_factor(right, 100.0, k, 15.0, &c), 1.0, 0.0);
     }
     near(
-        adjusted_volatility(
-            0.2,
-            skew_factor(Right::Call, 100.0, 1000.0, 100.0, true, &c),
-            &c,
-        ),
+        adjusted_volatility(0.2, skew_factor(Right::Call, 100.0, 1000.0, 100.0, &c), &c),
         0.01,
         0.0,
     );
-    near(
-        skew_factor(Right::Put, 100.0, 90.0, 15.0, false, &c),
-        1.0,
-        0.0,
-    );
     c.skew_enabled = false;
-    near(
-        skew_factor(Right::Put, 100.0, 90.0, 15.0, true, &c),
-        1.0,
-        0.0,
-    );
+    near(skew_factor(Right::Put, 100.0, 90.0, 15.0, &c), 1.0, 0.0);
     for (p, r) in [
         (2.12, 2.1),
         (2.98, 3.0),
@@ -166,23 +149,19 @@ fn configurable_skew_buckets_and_threshold() {
         (91.0, 1.0),
     ] {
         near(
-            skew_factor(Right::Put, 100.0, 90.0, days, true, &c),
+            skew_factor(Right::Put, 100.0, 90.0, days, &c),
             1.0 + beta * 0.1,
             1e-15,
         );
         near(
-            skew_factor(Right::Call, 100.0, 110.0, days, true, &c),
+            skew_factor(Right::Call, 100.0, 110.0, days, &c),
             1.0 - beta * 0.05,
             1e-15,
         );
     }
     c.bucket_edges = [2.0, 4.0, 8.0, 16.0];
     c.put_betas = [1.0, 2.0, 3.0, 4.0, 5.0];
-    near(
-        skew_factor(Right::Put, 100.0, 90.0, 5.0, true, &c),
-        1.3,
-        1e-15,
-    );
+    near(skew_factor(Right::Put, 100.0, 90.0, 5.0, &c), 1.3, 1e-15);
     c.blend_threshold_days = 60.0;
     near(
         base_volatility(Some(20.0), None, 60.0 / 365.25, &c).unwrap(),
@@ -191,4 +170,47 @@ fn configurable_skew_buckets_and_threshold() {
     );
     c.min_volatility = 0.05;
     near(adjusted_volatility(0.0, 1.0, &c), 0.05, 0.0);
+}
+
+#[test]
+fn extreme_volatility_does_not_overflow_the_squared_term() {
+    let i = PricingInputs {
+        spot: 100.0,
+        strike: 90.0,
+        rate: 0.0,
+        dividend: 0.0,
+        volatility: 1e200,
+        ttm_years: 1.0,
+        right: Right::Call,
+    };
+    assert_eq!(bsm_price(&i), 100.0);
+    assert_eq!(
+        bsm_price(&PricingInputs {
+            right: Right::Put,
+            ..i
+        }),
+        90.0
+    );
+    let i = PricingInputs {
+        spot: 1e-300,
+        strike: 1e300,
+        volatility: 1e3,
+        ..i
+    };
+    assert_eq!(bsm_price(&i), i.spot);
+}
+
+#[test]
+fn decimal_tick_ties_and_adjacent_values() {
+    for (tie, lower, upper) in [
+        (2.125_f64, 2.10, 2.15),
+        (2.975, 2.95, 3.00),
+        (12.35, 12.30, 12.40),
+        (99_999.95, 99_999.90, 100_000.0),
+    ] {
+        assert_eq!(round_to_tick(tie.next_down()), lower);
+        assert_eq!(round_to_tick(tie), upper);
+        assert_eq!(round_to_tick(tie.next_up()), upper);
+    }
+    assert_eq!(round_to_tick(f64::MAX), f64::MAX);
 }
