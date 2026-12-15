@@ -4,8 +4,8 @@
 SPX option OHLC candles using Black-Scholes-Merton pricing with a VIX-based volatility model, moneyness
 skew and configurable defaults. You point it at a data directory containing your own SPX, VIX,
 Treasury-yield and dividend-yield CSV files, and it serves theoretical option candles over HTTP
-(`GET /v1/candles`) as JSON or CSV. The pricing model is a port of the ta-quant option-bot model, so
-the numbers are explainable and reproducible — but they are model output, not exchange prints.
+(`GET /v1/candles`) as JSON or CSV. The pricing, volatility and candle rules are documented and
+reproducible — but the output is model output, not exchange prints.
 
 **Disclaimer: All output prices are theoretical model prices, not exchange quotes or market data.
 Nothing here is financial advice. Prices can differ substantially from market quotes, especially
