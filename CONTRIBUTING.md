@@ -20,9 +20,10 @@ cargo build
 
 ## Pre-commit hook
 
-The repo ships a pre-commit hook in `.githooks/` that runs
+The repo ships hooks in `.githooks/`: a pre-commit hook that runs
 `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`
-and `cargo test`, rejecting the commit on the first failure. Enable it
+and `cargo test`, rejecting the commit on the first failure, and a
+commit-msg hook that enforces Conventional Commits. Enable them
 once per clone with:
 
 ```sh
@@ -54,11 +55,28 @@ Every change — feature, fix or refactor — starts as an
 3. Implement the change, including tests.
 4. Link the OpenSpec change in the pull request (the template asks for it).
 
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org): a type
+(`feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`,
+`revert`, `style`), an optional lowercase scope, and a subject — e.g.
+
+```
+feat(data): load VIX as-of
+fix(candles): clamp low to min of open and close
+feat(api)!: drop /v1/quotes endpoint
+```
+
+The `commit-msg` hook (and a CI job, `commits`) reject commit subjects that
+do not match, or that exceed 100 characters.
+
 ## Pull requests
 
 - PRs target `main` only.
 - CI must pass: `cargo fmt --check`, `cargo clippy` with warnings as errors,
   and `cargo test` run in GitHub Actions on every push and PR.
+- All commit subjects follow Conventional Commits (enforced by the
+  `commit-msg` hook and the `commits` CI job).
 - Add tests for new behaviour and update the docs (`docs/`) when behaviour
   or configuration changes.
 - **No real market data may be committed.** The repo contains synthetic,

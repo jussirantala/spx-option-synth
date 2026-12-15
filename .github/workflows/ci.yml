@@ -44,3 +44,32 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test
+
+  commits:
+    name: commits
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit subjects (Conventional Commits)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=""
+          while IFS= read -r subject; do
+            if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+' \
+              || [ "$(printf '%s' "$subject" | awk '{ print length($0) }')" -gt 100 ]; then
+              bad="${bad}${subject}"$'\n'
+            fi
+          done < <(git log --no-merges --format=%s "${BASE_SHA}..${HEAD_SHA}")
+          if [ -n "$bad" ]; then
+            echo "Commit subjects not following Conventional Commits:" >&2
+            printf '%s' "$bad" >&2
+            echo "" >&2
+            echo "Rule: ^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert|style)(\\([a-z0-9._/-]+\\))?!?: .+ and at most 100 characters" >&2
+            echo "Example: feat(data): load VIX as-of" >&2
+            exit 1
+          fi

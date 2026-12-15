@@ -19,3 +19,4 @@
 - [ ] Docs updated (README, docs/, config.example.toml)
 - [ ] No real market data committed (fixtures are synthetic)
 - [ ] `openspec validate <change-name> --strict` passes
+- [ ] All commit subjects follow Conventional Commits (e.g. `feat(data): load VIX as-of`)
