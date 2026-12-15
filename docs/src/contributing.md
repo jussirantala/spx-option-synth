@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome under the same dual license (MIT OR Apache-2.0) as the project.
+Contributions are welcome. They are made under the [Contributor License Agreement](https://github.com/jussirantala/spx-option-synth/blob/main/CLA.md); see [Licensing](./licensing.md).
 
 ## Source and build
 
@@ -47,7 +47,9 @@ and preview with `mdbook serve docs`. The generated `docs/book/` output is not c
 Do not commit market data to the repository — the repo ships none. The repo's .gitignore ignores
 data/ and CSV files outside tests/fixtures; keep your data outside the checkout anyway.
 
-## License
+## License and CLA
 
-By contributing, you agree that your contributions are licensed under MIT OR Apache-2.0, at the
-option of the project.
+By contributing, you license your contribution under the terms of `CLA.md` (adapted from the Apache
+Individual CLA v2.2), which lets the author offer the project under AGPL-3.0-only and under a
+commercial licence. Accept it by ticking "I have read and agree to CLA.md" in the pull request
+template. You keep the copyright in your contribution.

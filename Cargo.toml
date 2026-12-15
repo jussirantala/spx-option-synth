@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 repository = "https://github.com/jussirantala/spx-option-synth"
 description = "Synthetic SPX option candles using Black-Scholes-Merton and VIX volatility"
-license = "MIT OR Apache-2.0"
+license = "AGPL-3.0-only"
 
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }

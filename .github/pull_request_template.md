@@ -12,6 +12,7 @@
 
 ## Checklist
 
+- [ ] I have read and agree to [CLA.md](../CLA.md)
 - [ ] `cargo fmt --all -- --check` passes
 - [ ] `cargo clippy --all-targets -- -D warnings` passes
 - [ ] `cargo test` passes

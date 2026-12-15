@@ -36,4 +36,4 @@ SPX options without buying an expensive historical option data feed.
 
 ## Source and license
 
-Source: <https://github.com/jussirantala/spx-option-synth>. Licensed MIT OR Apache-2.0.
+Source: <https://github.com/jussirantala/spx-option-synth>. Licensed under AGPL-3.0-only, with a commercial licence available from the author; see [Licensing](./licensing.md).

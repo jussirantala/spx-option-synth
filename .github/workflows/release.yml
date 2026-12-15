@@ -82,7 +82,7 @@ jobs:
           binary=spx-option-synth
           if [[ "$RUNNER_OS" == Windows ]]; then binary="$binary.exe"; fi
           cp "target/$TARGET/release/$binary" "dist/$package/"
-          cp README.md LICENSE-MIT LICENSE-APACHE config.example.toml "dist/$package/"
+          cp README.md LICENSE config.example.toml "dist/$package/"
       - name: Archive Unix package
         if: runner.os != 'Windows'
         shell: bash

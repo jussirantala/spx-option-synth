@@ -78,9 +78,17 @@ with the pricing, volatility and candle rules, configuration reference, API refe
 
 ## License
 
-Licensed under either of
+Copyright (C) 2026 Jussi Rantala
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
+`spx-option-synth` is dual-licensed:
 
-at your option.
+- **GNU Affero General Public License v3.0 only (AGPL-3.0-only)** for everyone — see [LICENSE](LICENSE).
+  If you run a modified version as a network service, AGPL section 13 requires you to offer its source
+  to your users; set `api.source_url` in the config to where they can get it.
+- **A commercial licence** from the author, for use without the AGPL obligations (for example running
+  a modified version as a closed service). To ask for one, contact the author via
+  <https://github.com/jussirantala>.
+
+Contributions are accepted under the [Contributor License Agreement](CLA.md), which lets the author
+offer the project under both licences. See the
+[licensing page](https://jussirantala.github.io/spx-option-synth/licensing.html) for details.

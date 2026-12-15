@@ -64,7 +64,7 @@ The environment variables `SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`,
 `SPX_SYNTH_BIND`, and `SPX_SYNTH_LOG` configure the data directory,
 configuration file, listening address, and logging respectively. CLI flags
 win over environment variables. The archive also includes `config.example.toml`,
-the README and both licenses.
+the README and the `LICENSE` file (AGPL-3.0).
 
 ## Publishing (maintainers)
 

@@ -82,7 +82,10 @@ do not match, or that exceed 100 characters.
 - **No real market data may be committed.** The repo contains synthetic,
   generated fixtures only; bring your own data when running locally.
 
-## License
+## Licence and CLA
 
-By contributing, you agree that your contributions are dual-licensed under
-MIT and Apache 2.0 (see `LICENSE-MIT` and `LICENSE-APACHE`).
+The project is licensed under AGPL-3.0-only (see `LICENSE`), and the author also offers it under a
+commercial licence. To make that possible, every contribution is made under the
+[Contributor License Agreement](CLA.md) (adapted from the Apache Individual CLA v2.2). You accept it by
+ticking "I have read and agree to CLA.md" in the pull request template; the pull request records your
+acceptance. You keep the copyright in your contribution.

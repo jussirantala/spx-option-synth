@@ -10,3 +10,4 @@
 - [Limitations](./limitations.md)
 - [Contributing](./contributing.md)
 - [Releases](./releases.md)
+- [Licensing](./licensing.md)
