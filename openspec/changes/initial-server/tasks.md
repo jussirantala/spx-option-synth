@@ -39,7 +39,7 @@
 
 - [ ] 5.1 README: what it is, disclaimer (theoretical prices, not market data, not financial advice), quick start, link to docs site
 - [ ] 5.2 mdBook in `docs/`: introduction, quick start, data format, free data sources (Cboe VIX history, FRED SP500 / VIXCLS / DGS1MO / DGS3MO, US Treasury yield curve, and that free intraday SPX does not exist — bring your own from a broker or vendor) with each source's terms summarised and linked and a note that users must check them, pricing model with every formula from design.md, configuration reference, API reference with curl examples, limitations (incl. VIX bar-close look-ahead and the differences from option-bot)
-- [ ] 5.3 `.github/workflows/ci.yml` (ubuntu: fmt, clippy -D warnings, test; job names stable: `fmt`, `clippy`, `test`), `.github/workflows/docs.yml` (mdBook build + deploy to Pages on push to main)
+- [x] 5.3 `.github/workflows/ci.yml` (ubuntu: fmt, clippy -D warnings, test; job names stable: `fmt`, `clippy`, `test`), `.github/workflows/docs.yml` (mdBook build + deploy to Pages on push to main)
 - [ ] 5.4 Multi-stage Dockerfile (data dir mounted as a volume) and `.dockerignore`
 - [ ] 5.5 Commit: "docs ci docker"
 - [x] 5.6 AGENTS.md (purpose, layout, commands, OpenSpec workflow, conventional commits, no market data, SPX only, disclaimer, keep docs in sync) and CLAUDE.md containing `@AGENTS.md`

@@ -14,6 +14,10 @@ The repo SHALL contain no real market data; test fixtures SHALL be small, synthe
 - **WHEN** a reader opens a fixture directory
 - **THEN** a README states the data is synthetic and names the script that generates it
 
+#### Scenario: Tracked data guard
+- **WHEN** a tracked file outside tests/fixtures/ matches *.csv or *.parquet in any letter case
+- **THEN** the CI job `data-guard` fails and names the file
+
 ### Requirement: Pre-commit hook
 The repo SHALL ship a pre-commit hook in .githooks/ that runs cargo fmt --check, cargo clippy with warnings as errors and cargo test, and document enabling it with git config core.hooksPath .githooks.
 
@@ -53,6 +57,14 @@ Every commit on main SHALL follow Conventional Commits 1.0 (type(scope)!: subjec
 - **WHEN** a commit message is "feat(data): load VIX as-of"
 - **THEN** the commit is accepted
 
+#### Scenario: Merge detected by state
+- **WHEN** the local hook runs while `git rev-parse --git-path MERGE_HEAD` exists
+- **THEN** any message is accepted, while a "Merge ..." subject outside a merge is rejected
+
+#### Scenario: Default revert subject
+- **WHEN** a commit message starts with Git's default `Revert "<subject>"` line
+- **THEN** the local hook rewrites that line to `revert: <subject>`, keeps the body, and validates the result
+
 ### Requirement: Ignore rules
 The .gitignore SHALL ignore build output (/target/), the built docs (docs/book/), user data and local config (/data/, /config.toml, *.local.toml), env files (.env, .env.*), editor and OS files, and all *.csv and *.parquet files except under tests/fixtures/, while Cargo.lock and config.example.toml stay tracked.
 
@@ -81,6 +93,10 @@ The repo SHALL have a release workflow that runs on pushed tags matching v*.*.*,
 #### Scenario: Version mismatch
 - **WHEN** tag v0.2.0 is pushed but Cargo.toml says 0.1.0
 - **THEN** the workflow fails before building and no release is created
+
+#### Scenario: Pinned release commit
+- **WHEN** the release workflow runs for a tag
+- **THEN** it resolves `refs/tags/<tag>` to one commit, builds that commit in every job, and fails before publishing if the tag no longer points to it
 
 ### Requirement: Branch protection
 main SHALL require pull requests and passing CI checks, forbid force pushes and deletion, and allow the admin to bypass review.
