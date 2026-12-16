@@ -95,7 +95,9 @@ else nearest 0.10 (applied to every OHLC value after aggregation).
 `config.toml` (path via `--config`, default `./config.toml`, optional â€” built-in defaults otherwise),
 `--data-dir` (required), `--bind` (default `127.0.0.1:8080`). CLI settings also use `SPX_SYNTH_DATA_DIR`, `SPX_SYNTH_CONFIG`, `SPX_SYNTH_BIND`, and `SPX_SYNTH_LOG`
 (CLI wins); `--log` defaults to `info`. `print-config` prints the default TOML.
-`config.example.toml` documents every key with its default.
+`config.example.toml` documents every key with its default. Reject unknown TOML sections or keys at
+parse time, retaining defaults for omitted values. Require an absolute HTTP(S) source URL with a
+host; use `url` (already in the lockfile) to parse it rather than maintaining a URL parser.
 
 ### Maturity horizon
 Settlement can be at most 3652.5 days (10 model years) after the requested `start`. Using the

@@ -45,7 +45,7 @@ pub struct Greeks {
     pub volatility: f64,
 }
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, utoipa::ToSchema)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ModelConfig {
     pub min_ttm_years: f64,
     pub blend_threshold_days: f64,

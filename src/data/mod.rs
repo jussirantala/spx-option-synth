@@ -15,7 +15,7 @@ pub type Series = Vec<Bar>;
 pub type YieldTable = BTreeMap<NaiveDate, f64>;
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct DataConfig {
     /// Maximum VIX age in milliseconds.
     pub vix_max_staleness: i64,

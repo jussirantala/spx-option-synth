@@ -26,7 +26,7 @@ configuration as TOML and exits; it needs no data directory.
 ## Config file
 
 Every key is optional; omitted keys keep their defaults. The file has three sections, `[model]`,
-`[data]` and `[api]`. Unknown keys are not an error.
+`[data]` and `[api]`. Unknown sections and keys cause startup to fail.
 
 Startup fails with a message naming the offending key (for example `api.max_base_bars`) if a value
 is invalid, before any data is loaded.
@@ -64,7 +64,7 @@ is invalid, before any data is loaded.
 | `max_candles` | `100000` | Maximum output candles per request (HTTP 400 `too_many_candles` beyond it). Positive. |
 | `max_base_bars` | `200000` | Maximum SPX base bars a request may select before pricing (HTTP 400 `too_much_work` beyond it). Positive. |
 | `strike_step` | `5.0` | Strikes must be positive multiples of this, in index points. It must be positive and representable in whole cents. |
-| `source_url` | `"https://github.com/jussirantala/spx-option-synth"` | Where users of this server can get its source. Returned as `source_url` by `/v1/data` and shown in the OpenAPI description. Must be a non-empty `http://` or `https://` URL without whitespace. Set it if you run a modified version as a network service; see [Licensing](./licensing.md). |
+| `source_url` | `"https://github.com/jussirantala/spx-option-synth"` | Where users of this server can get its source. Returned as `source_url` by `/v1/data` and shown in the OpenAPI description. Must be an absolute HTTP(S) URL with a host and no whitespace, control characters or backslashes. Set it if you run a modified version as a network service; see [Licensing](./licensing.md). |
 
 ## Defaults as TOML
 

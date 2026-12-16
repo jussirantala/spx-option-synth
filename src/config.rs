@@ -2,7 +2,7 @@ use crate::{data::DataConfig, types::ModelConfig};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub model: ModelConfig,
     pub data: DataConfig,
@@ -10,7 +10,7 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ApiConfig {
     pub max_candles: usize,
     pub max_base_bars: usize,
@@ -93,14 +93,21 @@ impl Config {
             ));
         }
         let url = &self.api.source_url;
-        let host = url
-            .strip_prefix("https://")
-            .or_else(|| url.strip_prefix("http://"))
-            .unwrap_or("");
-        if host.is_empty() || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        // The URL parser normalizes extra slashes for HTTP(S); require an explicit authority.
+        let has_authority = url
+            .split_once("://")
+            .is_some_and(|(_, rest)| !rest.is_empty() && !rest.starts_with(['/', '?', '#']));
+        let is_http_url = url::Url::parse(url)
+            .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https") && parsed.has_host());
+        if !has_authority
+            || !is_http_url
+            || url
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control() || c == '\\')
+        {
             return Err(ConfigError(
                 "api.source_url",
-                "must be a non-empty http:// or https:// URL",
+                "must be an absolute HTTP(S) URL with a host",
             ));
         }
         for (key, value) in [
@@ -139,6 +146,9 @@ mod tests {
             ("api", "max_candles", "0"),
             ("api", "source_url", "\"\""),
             ("api", "source_url", "\"https://\""),
+            ("api", "source_url", "\"https:///\""),
+            ("api", "source_url", "\"https:///example.com\""),
+            ("api", "source_url", "\"https://:443\""),
             ("api", "source_url", "\"ftp://example.com/src\""),
             ("api", "source_url", "\"https://example.com/a b\""),
             ("api", "max_base_bars", "0"),
@@ -156,6 +166,49 @@ mod tests {
             assert!(error.contains(&format!("{section}.{key}")), "{error}");
         }
         Config::default().validate().unwrap();
+    }
+
+    #[test]
+    fn unknown_toml_sections_and_keys_are_rejected() {
+        for (input, unknown) in [
+            ("[ap1]", "ap1"),
+            (
+                "[api]
+source_ur1 = 'https://example.com'",
+                "source_ur1",
+            ),
+            (
+                "[data]
+base_st3p = 60000",
+                "base_st3p",
+            ),
+            (
+                "[model]
+tick_r0und = false",
+                "tick_r0und",
+            ),
+        ] {
+            let error = toml::from_str::<Config>(input).unwrap_err().to_string();
+            assert!(
+                error.contains(&format!("unknown field `{unknown}`")),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
+    fn source_url_accepts_absolute_http_and_https() {
+        for url in [
+            "http://[::1]:8080",
+            "HTTPS://example.com/source?ref=main#code",
+        ] {
+            let config: Config = toml::from_str(&format!(
+                "[api]
+source_url = '{url}'"
+            ))
+            .unwrap();
+            config.validate().unwrap();
+        }
     }
 
     #[test]

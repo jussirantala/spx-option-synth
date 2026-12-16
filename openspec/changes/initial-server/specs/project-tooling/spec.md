@@ -35,6 +35,12 @@ The repo SHALL have a pull request template, CODEOWNERS with "* @jussirantala", 
 ### Requirement: Source offer for network users
 The server SHALL expose a configurable source URL (api.source_url, default https://github.com/jussirantala/spx-option-synth) in the /v1/data response and the OpenAPI info, so anyone running a modified version can meet AGPL-3.0 section 13 by pointing it at their source.
 
+Startup SHALL reject an `api.source_url` that is not an absolute HTTP(S) URL with a non-empty host.
+
+#### Scenario: Source URL without a host
+- **WHEN** `api.source_url` is `https:///`
+- **THEN** configuration validation fails naming `api.source_url`
+
 #### Scenario: Source link
 - **WHEN** GET /v1/data is called with default config
 - **THEN** the response contains source_url https://github.com/jussirantala/spx-option-synth
@@ -89,6 +95,12 @@ The released binary SHALL be fully configurable at runtime: every model, data an
 #### Scenario: Docker without flags
 - **WHEN** the container is started with SPX_SYNTH_DATA_DIR=/data and SPX_SYNTH_BIND=0.0.0.0:8080 and no flags
 - **THEN** the server loads /data and listens on 0.0.0.0:8080
+
+The TOML configuration SHALL reject unknown sections and keys while retaining defaults for omitted values.
+
+#### Scenario: Misspelled TOML section or key
+- **WHEN** the TOML contains an unknown section or a key not defined in its section
+- **THEN** config parsing fails naming the unknown section or key
 
 #### Scenario: Default config round trip
 - **WHEN** the output of print-config is saved and passed back with --config
