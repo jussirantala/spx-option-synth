@@ -49,7 +49,10 @@ jobs:
 
   build:
     needs: verify
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.optional || false }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
@@ -58,8 +61,10 @@ jobs:
             os: ubuntu-24.04-arm
           - target: x86_64-apple-darwin
             os: macos-latest
+            optional: true
           - target: aarch64-apple-darwin
             os: macos-latest
+            optional: true
           - target: x86_64-pc-windows-msvc
             os: windows-latest
     runs-on: ${{ matrix.os }}
@@ -109,6 +114,7 @@ jobs:
 
   release:
     needs: [verify, build]
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -121,6 +127,17 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: dist
+      - name: Verify required archives
+        shell: bash
+        run: |
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-pc-windows-msvc; do
+            extension=tar.gz
+            if [[ "$target" == *-windows-* ]]; then extension=zip; fi
+            test -s "dist/spx-option-synth-$TAG-$target.$extension" || {
+              echo "::error::Missing required archive for $target"
+              exit 1
+            }
+          done
       - name: Publish release
         shell: bash
         working-directory: dist

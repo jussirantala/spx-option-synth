@@ -77,8 +77,10 @@ the README and the `LICENSE` file (AGPL-3.0).
    ```
 
 The workflow verifies that the tag without `v` matches the package version,
-runs tests, builds five platform archives, and publishes them with
-`SHA256SUMS.txt`. Release notes are generated from the conventional-commit PR
+runs tests, builds required Linux (x86_64 and aarch64) and Windows (x86_64)
+archives, and publishes them with `SHA256SUMS.txt`. macOS builds are best-effort
+and do not block publication: both use an arm64 runner, with x86_64
+cross-compiled. Available macOS archives are included in the release. Release notes are generated from the conventional-commit PR
 titles. Tags containing `-`, such as `v0.2.0-rc.1`, become prereleases.
 To retry a failed release, run the Release workflow manually with its existing
 `tag` input. If a release was already published, reconcile that release before
