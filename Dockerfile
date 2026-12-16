@@ -10,6 +10,7 @@ FROM debian:bookworm-slim
 RUN useradd --create-home --uid 10001 spx
 WORKDIR /app
 COPY --from=builder /build/target/release/spx-option-synth /usr/local/bin/spx-option-synth
+COPY LICENSE /app/LICENSE
 USER spx
 VOLUME /data
 EXPOSE 8080
