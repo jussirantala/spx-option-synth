@@ -46,6 +46,12 @@ The system SHALL reject with HTTP 400 and a JSON error {error:{code,message}}: s
 - **WHEN** a request supplies iv outside (0, 5], rate outside [-0.1, 0.5], div_yield outside [0, 0.2], or strike above 100000
 - **THEN** the response is 400 with `invalid_parameter` naming the field; strike increments are compared in integer cents
 
+The system SHALL reject settlement instants more than 3652.5 days (10 model years) after `start` with JSON HTTP 400 and code `invalid_expiration`.
+
+#### Scenario: Expiration exceeds the maturity horizon
+- **WHEN** a fixed-IV put for a span in March 2024 supplies `expiration=9999-12-31`, `iv=0.25` and `rate=-0.1`
+- **THEN** the response is 400 with `invalid_expiration`, before pricing
+
 #### Scenario: Non-finite results
 - **WHEN** a calculated price or requested greek is non-finite
 - **THEN** the response is JSON 500 with `internal_error`, including for CSV requests

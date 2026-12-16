@@ -97,6 +97,12 @@ else nearest 0.10 (applied to every OHLC value after aggregation).
 (CLI wins); `--log` defaults to `info`. `print-config` prints the default TOML.
 `config.example.toml` documents every key with its default.
 
+### Maturity horizon
+Settlement can be at most 3652.5 days (10 model years) after the requested `start`. Using the
+start rather than the end bounds the time to expiry at every selected bar, so extreme expiration
+dates cannot overflow the discount factors in combination with the allowed rate overrides.
+Requests beyond the horizon return JSON HTTP 400 `invalid_expiration` before pricing.
+
 ### Errors
 JSON `{"error": {"code": "<snake_case>", "message": "<human text>"}}` with HTTP 400 for invalid
 input, 404 for unknown routes, 422 when the request is valid but the data cannot answer it

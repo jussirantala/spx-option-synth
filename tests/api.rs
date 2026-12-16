@@ -754,6 +754,23 @@ async fn numerical_override_bounds() {
 }
 
 #[tokio::test]
+async fn expiration_beyond_maturity_horizon_returns_json_400() {
+    expect_error(
+        app(),
+        &[
+            ("expiration", "9999-12-31"),
+            ("right", "put"),
+            ("vol_method", "fixed"),
+            ("iv", "0.25"),
+            ("rate", "-0.1"),
+        ],
+        StatusCode::BAD_REQUEST,
+        "invalid_expiration",
+    )
+    .await;
+}
+
+#[tokio::test]
 async fn strike_step_is_checked_in_integer_cents() {
     let mut config = Config::default();
     config.api.strike_step = 0.03;
@@ -819,6 +836,10 @@ async fn missing_or_duplicate_query_parameters_return_json_400() {
     for extra in ["strike=4725", "strike=5000", "greeks=true&greeks=false"] {
         let body = request_json(app(), &format!("{full}&{extra}"), StatusCode::BAD_REQUEST).await;
         assert_eq!(body["error"]["code"], "invalid_parameter");
+        assert_eq!(body["error"]["message"], "invalid query parameter: query");
+    }
+    for extra in ["foo=%ZZ", "foo"] {
+        request_json(app(), &format!("{full}&{extra}"), StatusCode::OK).await;
     }
 }
 

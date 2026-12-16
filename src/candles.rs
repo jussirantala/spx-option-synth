@@ -12,6 +12,7 @@ use crate::{
 use chrono::Datelike;
 
 const SESSION_MS: i64 = 390 * 60_000;
+const MAX_MATURITY_MS: i64 = 7305 * 43_200_000; // 3652.5 days (10 model years)
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Interval {
@@ -160,6 +161,9 @@ pub fn build_candles(
     let base_step_ms = data.base_step_ms();
     let interval = Interval::parse(&request.interval, base_step_ms)?;
     let expiry_ms = settlement_instant(request.expiration, request.settlement).timestamp_millis();
+    if expiry_ms.saturating_sub(request.start) > MAX_MATURITY_MS {
+        return Err(ApiError::ExpirationTooFar);
+    }
     let mut model = model.clone();
     model.vol_method = request.vol_method.unwrap_or(model.vol_method);
     model.skew_enabled = request.skew.unwrap_or(model.skew_enabled);

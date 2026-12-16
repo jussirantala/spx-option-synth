@@ -151,6 +151,8 @@ pub enum ApiError {
     InvalidStrike,
     #[error("expiration must be a date in YYYY-MM-DD format")]
     InvalidExpiration,
+    #[error("expiration settlement must be at most 3652.5 days after start")]
+    ExpirationTooFar,
     #[error("right must be call or put")]
     InvalidRight,
     #[error("settlement must be pm, or am on the third Friday of the month")]
@@ -179,7 +181,7 @@ impl ApiError {
     pub fn code(&self) -> &'static str {
         match self {
             Self::InvalidStrike => "invalid_strike",
-            Self::InvalidExpiration => "invalid_expiration",
+            Self::InvalidExpiration | Self::ExpirationTooFar => "invalid_expiration",
             Self::InvalidRight => "invalid_right",
             Self::InvalidSettlement => "invalid_settlement",
             Self::InvalidSpan => "invalid_span",

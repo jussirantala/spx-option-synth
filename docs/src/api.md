@@ -15,7 +15,7 @@ Synthetic option OHLC candles for one strike/expiration/right over a time span.
 | Parameter | Required | Default | Meaning |
 | --- | --- | --- | --- |
 | `strike` | yes | — | Strike price; a positive multiple of `strike_step` (default 5) |
-| `expiration` | yes | — | Expiration date, `YYYY-MM-DD` |
+| `expiration` | yes | — | Expiration date, `YYYY-MM-DD`; settlement must be at most 3652.5 days (10 model years) after `start` |
 | `right` | yes | — | `call` or `put` |
 | `start` | yes | — | Span start, Unix UTC milliseconds (inclusive) |
 | `end` | yes | — | Span end, Unix UTC milliseconds (exclusive) |
@@ -33,8 +33,10 @@ Synthetic option OHLC candles for one strike/expiration/right over a time span.
 Only base bars with `t0 >= start`, `t0 < end` and `t0 < the settlement instant` are
 used; a span with no matching data returns HTTP 200 with an empty `candles` list.
 
-Parameters must appear at most once; a repeated or malformed query string is rejected with
-`invalid_parameter`. A **missing required parameter** returns the error code of that parameter:
+Each query key may appear at most once. Duplicate keys return `invalid_parameter` with the
+message `invalid query parameter: query`. Unknown keys are ignored if not duplicated, even
+when their values are malformed (for example `&foo=%ZZ` or `&foo`). A **missing required
+parameter** returns the error code of that parameter:
 `invalid_strike`, `invalid_expiration`, `invalid_right`, `invalid_span` (for `start` or `end`) or
 `invalid_interval`. Optional numeric and boolean parameters that cannot be parsed return
 `invalid_parameter`.
@@ -115,12 +117,12 @@ t,o,h,l,c
 | HTTP | `code` | When |
 | --- | --- | --- |
 | 400 | `invalid_strike` | `strike` missing, not a number, or not a positive multiple of `strike_step` |
-| 400 | `invalid_expiration` | `expiration` missing or not a valid `YYYY-MM-DD` date |
+| 400 | `invalid_expiration` | `expiration` missing, not a valid `YYYY-MM-DD` date, or settlement more than 3652.5 days after `start` |
 | 400 | `invalid_right` | `right` missing, or neither `call` nor `put` |
 | 400 | `invalid_span` | `start` or `end` missing or not an integer, or `start >= end` |
 | 400 | `invalid_interval` | `interval` missing, not of the form `Nm`, `Nh` or `1d`, or an `Nm`/`Nh` interval that is not a multiple of the base step |
 | 400 | `invalid_settlement` | unknown `settlement`, or `am` on a date that is not the third Friday of its month |
-| 400 | `invalid_parameter` | `iv` outside (0, 5], `rate` outside [-0.1, 0.5], `div_yield` outside [0, 0.2], `strike` above 100000, a bad boolean, `vol_method` or `format` value, or a duplicate or malformed query string (the message names the parameter) |
+| 400 | `invalid_parameter` | `iv` outside (0, 5], `rate` outside [-0.1, 0.5], `div_yield` outside [0, 0.2], `strike` above 100000, a bad boolean, `vol_method` or `format` value, or a duplicate query key (the message names `query` rather than the key) |
 | 400 | `too_many_candles` | the request would produce more than `api.max_candles` (default 100000) candles |
 | 400 | `too_much_work` | the request selects more than `api.max_base_bars` (default 200000) SPX base bars; checked before any pricing |
 | 422 | `missing_iv` | `vol_method=fixed` (requested or the config default) without `iv` |
