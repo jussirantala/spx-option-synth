@@ -93,13 +93,21 @@ impl Config {
             ));
         }
         let url = &self.api.source_url;
-        // The URL parser normalizes extra slashes for HTTP(S); require an explicit authority.
+        // The URL parser normalizes extra slashes for HTTP(S); require an explicit scheme.
+        let has_explicit_scheme = url
+            .get(..7)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("http://"))
+            || url
+                .get(..8)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case("https://"));
+        // Require an explicit authority.
         let has_authority = url
             .split_once("://")
             .is_some_and(|(_, rest)| !rest.is_empty() && !rest.starts_with(['/', '?', '#']));
         let is_http_url = url::Url::parse(url)
             .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https") && parsed.has_host());
-        if !has_authority
+        if !has_explicit_scheme
+            || !has_authority
             || !is_http_url
             || url
                 .chars()
@@ -150,6 +158,11 @@ mod tests {
             ("api", "source_url", "\"https:///example.com\""),
             ("api", "source_url", "\"https://:443\""),
             ("api", "source_url", "\"ftp://example.com/src\""),
+            (
+                "api",
+                "source_url",
+                "\"https:example.com/source?next=https://other.example\"",
+            ),
             ("api", "source_url", "\"https://example.com/a b\""),
             ("api", "max_base_bars", "0"),
             ("data", "base_step", "0"),

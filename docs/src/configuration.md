@@ -35,7 +35,7 @@ is invalid, before any data is loaded.
 
 | Key | Default | Per-request override | Meaning and validation |
 | --- | --- | --- | --- |
-| `min_ttm_years` | `0.0001` | — | Floor for time to maturity, in years. Positive and finite. |
+| `min_ttm_years` | `0.0001` | — | Floor for time to maturity, in years. Positive and finite. Settlement more than 3652.5 days (10 model years) after the request `start` is rejected with HTTP 400 `invalid_expiration` (see [API reference](./api.md)); this limit is separate from the `min_ttm_years` floor. |
 | `blend_threshold_days` | `30.0` | — | `B` in the VIX/DTE volatility methods and the interpolation reference, in days. Positive and finite. |
 | `vol_method` | `"vix-dte-blend"` | `vol_method` | Default volatility method: `vix-raw`, `vix-dte-interpolation`, `vix-dte-blend` or `fixed`. |
 | `skew_enabled` | `true` | `skew` | Whether the moneyness skew is applied. |

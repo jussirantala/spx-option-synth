@@ -60,7 +60,9 @@ t = max( (expiry_ms - ts_ms) / (365.25 * 86_400_000), min_ttm_years )
     EDT and 21:00 UTC during EST; e.g. 2024-03-15 PM settles at
     `2024-03-15T20:00:00Z`, and 2024-01-19 AM at `2024-01-19T14:30:00Z`.
 - `min_ttm_years` defaults to `0.0001` and floors `t`; a timestamp at or
-  after the settlement instant therefore yields exactly the floor.
+  after the settlement instant therefore yields exactly the floor. Settlement more than 3652.5 days
+  (10 model years) after the request `start` is rejected with HTTP 400 `invalid_expiration` (see
+  [API reference](./api.md)); this limit is separate from the `min_ttm_years` floor.
 - Time to maturity uses 365.25-day years; theta uses the separate `÷365` reporting convention.
 
 This server uses 16:00 ET PM or 09:30 ET AM settlement and applies a configurable
