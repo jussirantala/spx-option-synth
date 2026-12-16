@@ -12,7 +12,7 @@
 
 ## Checklist
 
-- [ ] I have read and agree to [CLA.md](../CLA.md)
+- [ ] I have read and agree to [CLA.md](https://github.com/jussirantala/spx-option-synth/blob/main/CLA.md)
 - [ ] `cargo fmt --all -- --check` passes
 - [ ] `cargo clippy --all-targets -- -D warnings` passes
 - [ ] `cargo test` passes

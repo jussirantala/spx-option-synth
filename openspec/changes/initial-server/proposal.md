@@ -38,7 +38,7 @@ open-source, self-hosted Rust server that anyone can run against their own SPX/V
 
 ## Impact
 
-- New repository at `Z:\GitHub\spx-option-synth` and `https://github.com/jussirantala/spx-option-synth`.
+- New repository at `https://github.com/jussirantala/spx-option-synth`.
 - Dependencies (planned): `axum`, `tokio`, `serde`, `serde_json`, `toml`, `csv`, `chrono`, `chrono-tz`,
   `clap`, `tracing`, `tracing-subscriber`, `thiserror`, `utoipa` + `utoipa-swagger-ui`;
   dev: `proptest`, `tower` (for in-process HTTP tests), `approx`.

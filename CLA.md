@@ -49,8 +49,9 @@ Contributions.
    license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work,
    where such license applies only to those patent claims licensable by You that are necessarily
    infringed by Your Contribution(s) alone or by combination of Your Contribution(s) with the Work to
-   which such Contribution(s) was submitted. If any entity institutes patent litigation against You
-   or any other entity (including a cross-claim or counterclaim in a lawsuit) alleging that your
+   which such Contribution(s) was submitted. You also grant the Author the right to sublicense this
+   patent license for those claims. If any entity institutes patent litigation against You or any
+   other entity (including a cross-claim or counterclaim in a lawsuit) alleging that your
    Contribution, or the Work to which you have contributed, constitutes direct or contributory patent
    infringement, then any patent licenses granted to that entity under this Agreement for that
    Contribution or Work shall terminate as of the date such litigation is filed.

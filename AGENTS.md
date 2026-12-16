@@ -53,8 +53,8 @@ cargo run -- --data-dir ./data     # run the server
 
 - The server binds `127.0.0.1:8080` by default and blocks: **never leave it
   running in the foreground** of your shell; background it or use a timeout.
-- Integration tests build the router in-process (`tower::ServiceExt::oneshot`);
-  no network, no real market data.
+- Router integration tests run in-process (`tower::ServiceExt::oneshot`); the CLI
+  startup test uses loopback HTTP. No tests use real market data.
 
 ## Workflow
 
